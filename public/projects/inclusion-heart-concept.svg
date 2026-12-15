@@ -1,0 +1,30 @@
+<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="heart-body" x1="24" y1="20" x2="95" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF8EE"/>
+      <stop offset="0.28" stop-color="#FFB7C7"/>
+      <stop offset="0.72" stop-color="#FF6B6B"/>
+      <stop offset="1" stop-color="#D73E69"/>
+    </linearGradient>
+    <radialGradient id="heart-light" cx="0" cy="0" r="1" gradientTransform="translate(43 37) rotate(51) scale(54 60)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity="0.9"/>
+      <stop offset="0.38" stop-color="white" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft-depth" x="8" y="12" width="104" height="102" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur"/>
+      <feOffset dy="3" result="offset"/>
+      <feColorMatrix in="offset" type="matrix" values="0 0 0 0 0.25 0 0 0 0 0.08 0 0 0 0 0.14 0 0 0 0.28 0"/>
+      <feBlend in="SourceGraphic"/>
+    </filter>
+    <clipPath id="heart-clip">
+      <path d="M60 103C53 95 23 72 18 51C14 34 24 20 40 20C50 20 57 26 60 34C63 26 70 20 80 20C96 20 106 34 102 51C97 72 67 95 60 103Z"/>
+    </clipPath>
+  </defs>
+  <path d="M60 103C53 95 23 72 18 51C14 34 24 20 40 20C50 20 57 26 60 34C63 26 70 20 80 20C96 20 106 34 102 51C97 72 67 95 60 103Z" fill="#FF6B6B"/>
+  <g filter="url(#soft-depth)">
+    <path d="M60 103C53 95 23 72 18 51C14 34 24 20 40 20C50 20 57 26 60 34C63 26 70 20 80 20C96 20 106 34 102 51C97 72 67 95 60 103Z" fill="url(#heart-body)"/>
+    <ellipse cx="46" cy="42" rx="26" ry="25" fill="url(#heart-light)" clip-path="url(#heart-clip)"/>
+    <path d="M28 42C31 29 44 24 53 34" stroke="white" stroke-opacity="0.72" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

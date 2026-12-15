@@ -1,89 +1,114 @@
 export type Project = {
   name: string
   index: string
-  type: string
+  category: string
   description: string
-  signal: string
-  language: string
-  updated: string
-  url: string
-  accent: 'lime' | 'coral' | 'blue' | 'ivory'
+  status: string
+  url?: string
+  identity:
+    | { kind: 'image'; src: string; alt: string; treatment?: 'contain' | 'cover' }
+    | { kind: 'type'; lineOne: string; lineTwo?: string }
+  accent: 'lime' | 'coral' | 'blue' | 'ivory' | 'yellow'
+  size?: 'wide'
 }
 
 export const projects: Project[] = [
   {
     name: 'HappyMachines',
     index: '01',
-    type: 'Spatial agent interface',
+    category: 'Agent harness',
     description:
-      'A little 3D office for local AI helpers—giving agents desks, conversations, assignments, and human-supervised work.',
-    signal: 'Experimental interface',
-    language: 'TypeScript',
-    updated: 'Oct 2026',
+      'A spatial workspace for orchestrating persistent AI agent sessions—giving each agent a place, a conversation, and bounded work.',
+    status: 'Public experiment',
     url: 'https://github.com/BranonConor/happymachines',
+    identity: {
+      kind: 'image',
+      src: 'brand/brand-icon-transparent-light.svg',
+      alt: 'HappyMachines terminal face',
+      treatment: 'contain',
+    },
     accent: 'lime',
+    size: 'wide',
   },
   {
     name: 'Myelin',
     index: '02',
-    type: 'Programming language',
+    category: 'Programming language',
     description:
-      'An experimental language for executable product intent: people define what a product must do, then compile it into portable interfaces.',
-    signal: 'Active experiment',
-    language: 'TypeScript',
-    updated: 'Dec 2026',
+      'An experimental programming language for executable product intent: define what a product must do, then compile it into portable interfaces.',
+    status: 'Public experiment',
     url: 'https://github.com/BranonConor/myelin',
+    identity: {
+      kind: 'image',
+      src: 'projects/myelin-icon.svg',
+      alt: 'Myelin Black Diamond mark',
+      treatment: 'contain',
+    },
     accent: 'coral',
   },
   {
-    name: 'AgentCorp',
+    name: 'Thesis',
     index: '03',
-    type: 'Live session canvas',
+    category: 'Research platform',
     description:
-      'A cozy office that turns local Copilot session agents into a visible, spatial fleet inside the GitHub Copilot app.',
-    signal: 'Public extension',
-    language: 'TypeScript',
-    updated: 'Oct 2026',
-    url: 'https://github.com/BranonConor/agentcorp',
-    accent: 'blue',
+      'Research through conversation. Publish with conviction. Models act as research partners while the human retains final editorial authority.',
+    status: 'Private / in development',
+    identity: {
+      kind: 'image',
+      src: 'projects/thesis-icon.svg',
+      alt: 'Thesis mark',
+      treatment: 'contain',
+    },
+    accent: 'ivory',
   },
   {
-    name: 'Happenstance',
+    name: 'INCLUSION.md',
     index: '04',
-    type: 'Publishing protocol',
+    category: 'Agent-context convention',
     description:
-      'A standard and TypeScript toolkit for versioning published pieces as facts evolve—semver for journalism.',
-    signal: 'Open standard',
-    language: 'TypeScript',
-    updated: 'Jul 2026',
-    url: 'https://github.com/BranonConor/happenstance',
-    accent: 'ivory',
+      'A repository convention that supplies missing inclusion context to LLMs and agents, countering bias inherited from training data.',
+    status: 'Public convention',
+    url: 'https://github.com/BranonConor/inclusion.md',
+    identity: {
+      kind: 'image',
+      src: 'projects/inclusion-heart-concept.svg',
+      alt: 'Proposed glass heart mark for INCLUSION.md',
+      treatment: 'contain',
+    },
+    accent: 'yellow',
+  },
+  {
+    name: 'AgentCorp',
+    index: '05',
+    category: 'Copilot extension',
+    description:
+      'An agent-collaboration experiment that makes local Copilot sessions visible as a shared office inside the GitHub Copilot app.',
+    status: 'Public extension',
+    url: 'https://github.com/BranonConor/agentcorp',
+    identity: {
+      kind: 'image',
+      src: 'projects/agentcorp-extension-concept.svg',
+      alt: 'Extension glyph for AgentCorp',
+      treatment: 'contain',
+    },
+    accent: 'blue',
   },
 ]
 
 export const signals = [
   {
-    date: '12.14.26',
-    title: 'Myelin',
-    note: 'Executable product intent language updated',
-    code: 'LANG / ACTIVE',
+    title: 'Persistent agents need legible places to work.',
+    source: 'HappyMachines',
+    url: 'https://github.com/BranonConor/happymachines',
   },
   {
-    date: '10.29.26',
-    title: 'HappyMachines',
-    note: 'Spatial interface for local AI helpers',
-    code: 'SPACE / EXP',
+    title: 'Product intent can be authored before implementation.',
+    source: 'Myelin',
+    url: 'https://github.com/BranonConor/myelin',
   },
   {
-    date: '10.05.26',
-    title: 'AgentCorp',
-    note: 'Live-session office canvas published',
-    code: 'AGENT / TOOL',
-  },
-  {
-    date: '07.29.26',
-    title: 'Happenstance',
-    note: 'Versioning standard for evolving facts',
-    code: 'PROTO / OPEN',
+    title: 'Agent context should carry inclusion deliberately.',
+    source: 'INCLUSION.md',
+    url: 'https://github.com/BranonConor/inclusion.md',
   },
 ]

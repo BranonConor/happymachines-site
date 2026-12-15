@@ -1,14 +1,32 @@
-import { useEffect } from 'react'
-import { MachineFace } from './components/MachineFace'
+import { lazy, Suspense, useEffect } from 'react'
 import { ProjectCard } from './components/ProjectCard'
 import { projects, signals } from './data/projects'
 
+const MachineScene = lazy(() =>
+  import('./components/MachineScene').then((module) => ({ default: module.MachineScene })),
+)
+
 const capabilities = [
-  ['01', 'AI-native products', 'Products conceived around model behavior—not AI bolted onto old interaction patterns.'],
-  ['02', 'Spatial interaction', 'Interfaces that make complex systems tangible, navigable, and a little more alive.'],
-  ['03', 'Identity systems', 'Distinctive visual languages that can hold across products, tools, and emerging media.'],
-  ['04', 'Agent workflows', 'Human-readable systems for assigning, supervising, and reviewing machine work.'],
-  ['05', 'Creative tooling', 'Fast, expressive prototypes that turn speculative ideas into something people can use.'],
+  {
+    title: 'AI-native products',
+    copy: 'Products built around models, agents, and the people directing them.',
+  },
+  {
+    title: 'Interaction systems',
+    copy: 'Interfaces that make intelligent systems clear and usable.',
+  },
+  {
+    title: 'Agent workflows',
+    copy: 'Ways to assign, supervise, and review machine work.',
+  },
+  {
+    title: 'Languages and protocols',
+    copy: 'Shared rules for clear intent and responsible action.',
+  },
+  {
+    title: 'Identity and creative tooling',
+    copy: 'Visual systems and prototypes for unfamiliar technology.',
+  },
 ]
 
 function App() {
@@ -23,7 +41,7 @@ function App() {
           }
         })
       },
-      { threshold: 0.12 },
+      { threshold: 0.1 },
     )
 
     elements.forEach((element) => observer.observe(element))
@@ -35,7 +53,10 @@ function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header">
         <a href="#top" className="brand-link" aria-label="HappyMachines home">
-          <img src={`${import.meta.env.BASE_URL}brand/brand-wordmark-light.svg`} alt="HappyMachines" />
+          <img
+            src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-dark.svg`}
+            alt="HappyMachines"
+          />
         </a>
         <nav aria-label="Primary navigation">
           <a href="#about">About</a>
@@ -43,84 +64,71 @@ function App() {
           <a href="#practice">Practice</a>
           <a href="#contact">Contact</a>
         </nav>
-        <a className="header-signal" href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
-          <span />
-          GitHub
+        <a className="header-link" href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
+          GitHub ↗
         </a>
       </header>
 
       <main id="main">
         <section className="hero" id="top">
-          <div className="hero-grid" aria-hidden="true" />
-          <div className="hero-kicker">
-            <span>Independent AI × design lab</span>
-            <span>Portland / Internet</span>
-            <span>Est. 2026</span>
-          </div>
-          <div className="hero-title-wrap">
-            <h1>
-              <span>HAPPY</span>
-              <span>MACHINES</span>
-            </h1>
+          <div className="hero-copy">
+            <p className="hero-intro">HappyMachines is an independent AI × Design lab.</p>
+            <h1>The interface is changing.</h1>
             <p className="hero-proposition">
-              We design new ways for humans and intelligent machines to imagine, make, and work together.
+              People and agents are changing how products work. We build ideas, interfaces, tools, and rules that keep
+              that change useful and human-led.
             </p>
+            <a className="text-link" href="#work">Explore the work <span>↓</span></a>
           </div>
-          <div className="hero-machine">
-            <MachineFace />
-          </div>
-          <div className="hero-footer">
-            <span>Interfaces</span>
-            <span>Agents</span>
-            <span>Tools</span>
-            <span>Languages</span>
-            <a href="#about">Enter the lab ↓</a>
+          <div className="hero-visual">
+            <Suspense
+              fallback={(
+                <div className="machine-scene machine-scene-loading" aria-hidden="true">
+                  <div className="machine-scene-fallback">
+                    <span>&gt;</span><span>_</span><span>*</span>
+                  </div>
+                </div>
+              )}
+            >
+              <MachineScene />
+            </Suspense>
+            <p>A living system of Happy Machines. Each one moves, reacts, and finds its place.</p>
           </div>
         </section>
 
         <section className="manifesto section-shell" id="about">
-          <div className="section-index" data-reveal>
-            <span>01</span>
-            <span>Point of view</span>
+          <div className="section-heading" data-reveal>
+            <h2>Design the change.</h2>
           </div>
-          <div className="manifesto-copy">
-            <p className="statement" data-reveal>
-              Machines can generate almost anything. The interesting question is{' '}
-              <em>what deserves to exist.</em>
-            </p>
-            <div className="manifesto-detail" data-reveal>
+          <div className="manifesto-grid">
+            <div className="manifesto-lead" data-reveal>
               <p>
-                HappyMachines is an independent lab exploring the space between human taste and machine capability.
-                We build experiments—not inevitabilities.
-              </p>
-              <p>
-                Our material is interaction: interfaces, agents, tools, languages, and creative workflows that give
-                people more agency, not less.
+                Product design now includes models, memory, tools, and action—not just screens.
               </p>
             </div>
-          </div>
-          <div className="manifesto-machine" data-reveal aria-hidden="true">
-            <span className="machine-label">HUMAN / MACHINE COORDINATES</span>
-            <div className="coordinate-field">
-              <span className="coordinate x" />
-              <span className="coordinate y" />
-              <span className="coordinate-node node-human">taste</span>
-              <span className="coordinate-node node-machine">scale</span>
-              <span className="coordinate-node node-center">&gt;_*</span>
+            <div className="manifesto-body" data-reveal>
+              <p>
+                We turn new interaction ideas into working experiments. Then we use them, question them, and improve
+                them.
+              </p>
+              <p>
+                Human judgment stays in charge. Agents add speed, range, and new ways to work.
+              </p>
+            </div>
+            <div className="manifesto-mark" aria-hidden="true" data-reveal>
+              <img
+                src={`${import.meta.env.BASE_URL}brand/brand-icon-transparent-dark.svg`}
+                alt=""
+              />
             </div>
           </div>
         </section>
 
         <section className="projects section-shell" id="work">
-          <div className="section-index inverse" data-reveal>
-            <span>02</span>
-            <span>Selected experiments</span>
-          </div>
           <div className="projects-heading" data-reveal>
-            <h2>Things made to<br />find out.</h2>
+            <h2>What we’re making.</h2>
             <p>
-              Public experiments across spatial software, programming languages, agent interfaces, and protocols for
-              a machine-readable world.
+              Working experiments for clearer, more capable human-agent work.
             </p>
           </div>
           <div className="project-grid">
@@ -131,79 +139,60 @@ function App() {
         </section>
 
         <section className="practice section-shell" id="practice">
-          <div className="section-index" data-reveal>
-            <span>03</span>
-            <span>Practice areas</span>
+          <div className="section-heading practice-heading" data-reveal>
+            <h2>How we work.</h2>
+            <p>
+              Strategy, interaction, identity, and code—together.
+            </p>
           </div>
-          <div className="practice-layout">
-            <div className="practice-intro" data-reveal>
-              <h2>We work where the map is still being drawn.</h2>
-              <div className="practice-face" aria-hidden="true">&gt;_*</div>
-            </div>
-            <div className="capability-list">
-              {capabilities.map(([index, title, copy]) => (
-                <article className="capability" key={index} data-reveal>
-                  <span>{index}</span>
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                  <i aria-hidden="true">+</i>
-                </article>
-              ))}
-            </div>
+          <div className="capability-grid">
+            {capabilities.map((capability, index) => (
+              <article className="capability" key={capability.title} data-reveal>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <h3>{capability.title}</h3>
+                <p>{capability.copy}</p>
+              </article>
+            ))}
           </div>
         </section>
 
         <section className="signals section-shell" aria-labelledby="signals-title">
-          <div className="section-index inverse" data-reveal>
-            <span>04</span>
-            <span>Lab log / public signals</span>
-          </div>
           <div className="signal-heading" data-reveal>
-            <h2 id="signals-title">Currently<br />transmitting.</h2>
-            <p>
-              A static pulse from public repository activity. Dates reflect the latest visible updates at the time of
-              this release.
-            </p>
+            <h2 id="signals-title">Signals.</h2>
           </div>
-          <div className="signal-board" data-reveal>
-            <div className="signal-board-head">
-              <span>Date</span>
-              <span>System</span>
-              <span>Signal</span>
-              <span>Channel</span>
-            </div>
-            {signals.map((signal) => (
-              <div className="signal-row" key={signal.title}>
-                <span>{signal.date}</span>
+          <div className="signal-list">
+            {signals.map((signal, index) => (
+              <a href={signal.url} target="_blank" rel="noreferrer" key={signal.source} data-reveal>
+                <span>{String(index + 1).padStart(2, '0')}</span>
                 <strong>{signal.title}</strong>
-                <span>{signal.note}</span>
-                <code>{signal.code}</code>
-              </div>
+                <em>{signal.source} ↗</em>
+              </a>
             ))}
-          </div>
-          <div className="marquee" aria-hidden="true">
-            <div>
-              <span>MAKE STRANGE THINGS USEFUL</span><i>&gt;_*</i>
-              <span>KEEP HUMANS IN THE LOOP</span><i>&gt;_*</i>
-              <span>PROTOTYPE THE POSSIBLE</span><i>&gt;_*</i>
-              <span>MAKE STRANGE THINGS USEFUL</span><i>&gt;_*</i>
-            </div>
           </div>
         </section>
       </main>
 
       <footer id="contact">
-        <div className="footer-top">
-          <span className="footer-label">05 / Open channel</span>
-          <h2>Let’s make a<br /><em>happy machine.</em></h2>
-          <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer" className="footer-cta">
-            Start a conversation on GitHub <span>↗</span>
-          </a>
+        <div className="footer-statement">
+          <img
+            src={`${import.meta.env.BASE_URL}brand/brand-icon-transparent-dark.svg`}
+            alt=""
+            aria-hidden="true"
+          />
+          <div>
+            <h2>Build it deliberately.</h2>
+            <p>The future between people and agents will be designed. We can choose how.</p>
+          </div>
         </div>
+        <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer" className="footer-cta">
+          Collaborate on GitHub <span>↗</span>
+        </a>
         <div className="footer-bottom">
-          <img src={`${import.meta.env.BASE_URL}brand/brand-wordmark-dark.svg`} alt="HappyMachines" />
-          <p>Independent AI × design lab</p>
-          <p>Built with taste, code, and curiosity.</p>
+          <img
+            src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-dark.svg`}
+            alt="HappyMachines"
+          />
+          <p>Independent AI × Design lab</p>
           <a href="#top">Back to top ↑</a>
         </div>
       </footer>

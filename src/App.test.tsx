@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { projects } from './data/projects'
 
+vi.mock('./components/MachineScene', () => ({
+  MachineScene: () => <div data-testid="machine-scene" />,
+}))
+
 vi.stubGlobal(
   'IntersectionObserver',
   class {
@@ -13,19 +17,33 @@ vi.stubGlobal(
 )
 
 describe('HappyMachines site', () => {
-  it('renders the core proposition and every public experiment', () => {
+  it('renders the core proposition and exact project catalog', () => {
     render(<App />)
 
+    expect(projects.map((project) => project.name)).toEqual([
+      'HappyMachines',
+      'Myelin',
+      'Thesis',
+      'INCLUSION.md',
+      'AgentCorp',
+    ])
     expect(
-      screen.getByText(/design new ways for humans and intelligent machines/i),
+      screen.getByRole('heading', { name: /the interface is changing/i }),
     ).toBeInTheDocument()
 
     projects.forEach((project) => {
-      expect(screen.getByRole('link', { name: `View ${project.name} on GitHub` })).toHaveAttribute(
-        'href',
-        project.url,
-      )
+      expect(screen.getByRole('heading', { name: project.name })).toBeInTheDocument()
+      if (project.url) {
+        expect(screen.getByRole('link', { name: `View ${project.name} project` })).toHaveAttribute(
+          'href',
+          project.url,
+        )
+      }
     })
+
+    expect(screen.queryByText(/happenstance/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/private \/ in development/i)).toBeInTheDocument()
+    expect(projects.find((project) => project.name === 'Thesis')?.url).toBeUndefined()
   })
 
   it('provides a skip link and labeled primary navigation', () => {
