@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent,
   type Ref,
 } from 'react'
@@ -15,7 +16,50 @@ import {
 const GREATER_PATH = 'M60 108.238V102.313L76.3893 95.9652V95.2727L60 88.9248V83L80.0827 91.0023V100.236L60 108.238Z'
 const UNDERSCORE_PATH = CANONICAL_UNDERSCORE_PATH
 const STAR_PATH = 'M132.036 107.007L127.073 98.5044L127.765 95.8498L130.497 96.0037L137.076 103.352L132.036 107.007ZM123.495 107.007L118.455 103.352L125.034 96.0037L127.765 95.8498L128.458 98.5044L123.495 107.007ZM125.495 97.3503L115.8 95.2343L117.762 89.3095L126.765 93.3106L127.765 95.8498L125.495 97.3503ZM127.765 95.8498L125.649 94.1186L124.649 84.3081H130.881L129.881 94.1186L127.765 95.8498ZM130.035 97.3503L127.765 95.8498L128.765 93.3106L137.768 89.3095L139.73 95.2343L130.035 97.3503Z'
-const MAX_SPRING_DISPLACEMENT = 22
+const MAX_SPRING_DISPLACEMENT = 8
+
+type Pixel = [x: number, y: number, width: number, height: number]
+
+const eyeAnnotations: Record<'greater' | 'star', {
+  brow: Pixel[]
+  surprise: Pixel[]
+  tear: Pixel[]
+}> = {
+  greater: {
+    brow: [
+      [62, 80, 3.5, 1.1],
+      [66.5, 79, 4.5, 1.1],
+      [72, 78, 4, 1.1],
+    ],
+    surprise: [
+      [56.5, 90.5, 1.2, 2.2],
+      [55, 94, 1.2, 1.2],
+      [56.5, 97, 1.2, 2.2],
+    ],
+    tear: [
+      [66, 104.5, 1.4, 1.8],
+      [66.5, 107.5, 1.1, 1.3],
+      [66.9, 110, 0.8, 0.9],
+    ],
+  },
+  star: {
+    brow: [
+      [119.5, 79, 3.5, 1.1],
+      [124, 77.5, 4.8, 1.1],
+      [130, 78.25, 5, 1.1],
+    ],
+    surprise: [
+      [141.5, 89.5, 1.2, 2.2],
+      [143, 93, 1.2, 1.2],
+      [141.5, 96, 1.2, 2.2],
+    ],
+    tear: [
+      [128.4, 105.5, 1.5, 1.9],
+      [129, 108.5, 1.1, 1.4],
+      [129.4, 111.2, 0.8, 0.9],
+    ],
+  },
+}
 
 const heroVariants = [
   { id: 'precision', name: 'Measured Field' },
@@ -37,6 +81,30 @@ const getInitialVariant = (): HeroVariant => {
   return isHeroVariant(storedVariant) ? storedVariant : 'obsidian'
 }
 
+function PixelCluster({
+  className,
+  pixels,
+}: {
+  className: string
+  pixels: Pixel[]
+}) {
+  return (
+    <g className={className}>
+      {pixels.map(([x, y, width, height], index) => (
+        <rect
+          className="obsidian-pixel"
+          key={`${x}-${y}`}
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          style={{ '--pixel-index': index } as CSSProperties}
+        />
+      ))}
+    </g>
+  )
+}
+
 function MachineMark({
   className,
   underscoreRef,
@@ -53,21 +121,30 @@ function MachineMark({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path className="machine-part machine-greater" d={GREATER_PATH} />
+      {expressive ? (
+        <g className="obsidian-eye-group obsidian-eye-greater">
+          <path className="machine-part machine-greater" d={GREATER_PATH} />
+          <PixelCluster className="obsidian-brow" pixels={eyeAnnotations.greater.brow} />
+          <PixelCluster className="obsidian-surprise-mark" pixels={eyeAnnotations.greater.surprise} />
+          <PixelCluster className="obsidian-tear-trail obsidian-tear-greater" pixels={eyeAnnotations.greater.tear} />
+        </g>
+      ) : (
+        <path className="machine-part machine-greater" d={GREATER_PATH} />
+      )}
       <path
         className="machine-part machine-underscore"
         d={UNDERSCORE_PATH}
         ref={underscoreRef}
       />
-      <path className="machine-part machine-star" d={STAR_PATH} />
       {expressive && (
-        <g className="obsidian-expression">
-          <path className="obsidian-brow obsidian-brow-left" d="M119 81H124V82.25H119Z" />
-          <path className="obsidian-brow obsidian-brow-right" d="M132 78.75H138V80H132Z" />
-          <rect className="obsidian-tear obsidian-tear-one" x="129" y="106" width="1.7" height="2.8" rx="0.35" />
-          <rect className="obsidian-tear obsidian-tear-two" x="134" y="108" width="1.4" height="2.3" rx="0.3" />
+        <g className="obsidian-eye-group obsidian-eye-star">
+          <path className="machine-part machine-star" d={STAR_PATH} />
+          <PixelCluster className="obsidian-brow" pixels={eyeAnnotations.star.brow} />
+          <PixelCluster className="obsidian-surprise-mark" pixels={eyeAnnotations.star.surprise} />
+          <PixelCluster className="obsidian-tear-trail obsidian-tear-star" pixels={eyeAnnotations.star.tear} />
         </g>
       )}
+      {!expressive && <path className="machine-part machine-star" d={STAR_PATH} />}
     </svg>
   )
 }
@@ -197,7 +274,9 @@ export function HeroLab() {
     hero.style.setProperty('--face-scale', `${emotion.faceScale}`)
     hero.style.setProperty('--face-compact', `${emotion.compaction}`)
     hero.style.setProperty('--brow-opacity', `${emotion.browOpacity}`)
+    hero.style.setProperty('--surprise-opacity', `${emotion.surpriseOpacity}`)
     hero.style.setProperty('--tear-opacity', `${emotion.tearOpacity}`)
+    hero.style.setProperty('--face-tilt', `${emotion.faceTilt}deg`)
     hero.style.setProperty('--star-scale', `${emotion.starScale}`)
     hero.style.setProperty('--star-rotate', `${emotion.starRotation}deg`)
     hero.style.setProperty('--greater-rotate', `${emotion.greaterRotation}deg`)
@@ -213,8 +292,8 @@ export function HeroLab() {
       : 1
     lastFrameRef.current = time
 
-    const positionSpring = 0.11 * frameScale
-    const positionDamping = 0.56 ** frameScale
+    const positionSpring = 0.13 * frameScale
+    const positionDamping = 0.48 ** frameScale
     physics.velocityX = (physics.velocityX + (physics.targetX - physics.x) * positionSpring) * positionDamping
     physics.velocityY = (physics.velocityY + (physics.targetY - physics.y) * positionSpring) * positionDamping
     physics.x += physics.velocityX * frameScale
@@ -305,7 +384,7 @@ export function HeroLab() {
         pointerX: event.clientX,
         pointerY: event.clientY,
         bounds: face.getBoundingClientRect(),
-        maxDisplacement: window.innerWidth < 900 ? 12 : 18,
+        maxDisplacement: window.innerWidth < 900 ? 4 : 6,
       })
       const physics = physicsRef.current
       physics.targetX = attraction.x

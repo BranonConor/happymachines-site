@@ -43,7 +43,9 @@ export type EmotionProfile = {
   faceScale: number
   compaction: number
   browOpacity: number
+  surpriseOpacity: number
   tearOpacity: number
+  faceTilt: number
   starScale: number
   starRotation: number
   greaterRotation: number
@@ -78,7 +80,7 @@ export function calculatePointerAttraction({
   pointerX,
   pointerY,
   bounds,
-  maxDisplacement = 18,
+  maxDisplacement = 6,
   radiusScale = 0.72,
 }: AttractionInput): AttractionResult {
   const centerX = bounds.left + bounds.width / 2
@@ -116,11 +118,11 @@ const emotionKeyframes: Array<{
   },
   {
     proximity: 0.32,
-    mouth: { left: 0.45, center: 0.9, right: -0.7, width: 0.96, thickness: 0.96 },
+    mouth: { left: 0.55, center: -0.12, right: -0.85, width: 0.96, thickness: 0.9 },
   },
   {
     proximity: 0.44,
-    mouth: { left: 0.45, center: 0.9, right: -0.7, width: 0.96, thickness: 0.96 },
+    mouth: { left: 0.55, center: -0.12, right: -0.85, width: 0.96, thickness: 0.9 },
   },
   {
     proximity: 0.54,
@@ -180,13 +182,15 @@ export function getEmotionProfile(value: number): EmotionProfile {
   return {
     state,
     proximity,
-    faceScale: 1 - compaction * 0.09,
+    faceScale: 1 - compaction * 0.08,
     compaction,
     browOpacity: curiousRing,
+    surpriseOpacity: surprisedRing,
     tearOpacity: sadRing,
-    starScale: 1 + surprisedRing * 0.055 - sadRing * 0.025 + smileAmount * 0.02,
-    starRotation: curiousRing * -3 + sadRing * 3 - smileAmount * 1.5,
-    greaterRotation: curiousRing * -0.7 + surprisedRing * 0.5,
+    faceTilt: curiousRing * -0.65 + surprisedRing * 0.2,
+    starScale: 1 + surprisedRing * 0.035 - sadRing * 0.015 + smileAmount * 0.012,
+    starRotation: curiousRing * -1.2 + sadRing * 1.1 - smileAmount * 0.5,
+    greaterRotation: curiousRing * -0.3 + surprisedRing * 0.2,
     glow: 0.16 + proximity * 0.2,
     mouth: interpolateMouth(proximity),
   }

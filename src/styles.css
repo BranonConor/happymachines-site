@@ -135,7 +135,9 @@ img {
   --face-scale: 1;
   --face-compact: 0;
   --brow-opacity: 0;
+  --surprise-opacity: 0;
   --tear-opacity: 0;
+  --face-tilt: 0deg;
   --star-scale: 1;
   --star-rotate: 0deg;
   --greater-rotate: 0deg;
@@ -443,7 +445,10 @@ img {
 }
 
 .obsidian-mark-primary {
-  transform: translateY(-44%) scale(var(--face-scale));
+  transform:
+    translateY(-44%)
+    rotate(var(--face-tilt))
+    scale(var(--face-scale));
   transform-origin: center;
   filter: drop-shadow(1.8vw 2vw 0 rgba(0, 0, 0, 0.48));
 }
@@ -456,10 +461,18 @@ img {
   fill: #080909;
   stroke: rgba(248, 243, 229, 0.7);
   stroke-width: 0.28;
+}
+
+.obsidian-eye-group {
+  transform-box: view-box;
+}
+
+.obsidian-eye-greater {
+  transform-origin: 70px 95.5px;
   transform:
     translate(
-      calc(var(--machine-x) * 0.9 + var(--face-compact) * 2px),
-      calc(var(--machine-y) * 0.9)
+      calc(var(--machine-x) * 0.98 + var(--face-compact) * 0.8px),
+      calc(var(--machine-y) * 0.98)
     )
     rotate(var(--greater-rotate));
 }
@@ -468,18 +481,22 @@ img {
   fill: var(--ivory);
   transform:
     translate(
-      calc(var(--machine-x) * 0.98),
-      calc(var(--machine-y) * 0.98 - var(--face-compact) * 1px)
+      calc(var(--machine-x) * 0.995),
+      calc(var(--machine-y) * 0.995 - var(--face-compact) * 0.5px)
     );
 }
 
 .obsidian-mark-primary .machine-star {
   fill: var(--ivory);
   filter: drop-shadow(0 0 var(--obsidian-glow-blur) rgba(248, 243, 229, 0.32));
+}
+
+.obsidian-eye-star {
+  transform-origin: 127.75px 95.65px;
   transform:
     translate(
-      calc(var(--machine-x) * 1.02 - var(--face-compact) * 2.5px),
-      calc(var(--machine-y) * 1.02)
+      calc(var(--machine-x) * 1.01 - var(--face-compact) * 1px),
+      calc(var(--machine-y) * 1.01)
     )
     rotate(var(--star-rotate))
     scale(var(--star-scale));
@@ -497,44 +514,33 @@ img {
   stroke-width: 0.2;
 }
 
-.obsidian-expression {
-  transform-box: fill-box;
-  transform-origin: center;
-  transform:
-    translate(
-      calc(var(--machine-x) * 1.02 - var(--face-compact) * 2.5px),
-      calc(var(--machine-y) * 1.02)
-    );
+.obsidian-pixel {
+  fill: var(--ivory);
+  shape-rendering: crispEdges;
 }
 
 .obsidian-brow {
-  fill: var(--ivory);
   opacity: var(--brow-opacity);
-  shape-rendering: crispEdges;
 }
 
-.obsidian-brow-left {
-  transform: rotate(-4deg);
-  transform-origin: center;
+.obsidian-surprise-mark {
+  opacity: var(--surprise-opacity);
 }
 
-.obsidian-brow-right {
-  transform: rotate(5deg);
-  transform-origin: center;
-}
-
-.obsidian-tear {
-  fill: var(--ivory);
+.obsidian-tear-trail {
   opacity: 0;
-  shape-rendering: crispEdges;
 }
 
-.hero[data-emotion='sad'] .obsidian-tear {
-  animation: obsidian-tear-fall 1.85s linear infinite;
+.obsidian-tear-trail .obsidian-pixel {
+  opacity: calc(1 - var(--pixel-index) * 0.24);
 }
 
-.hero[data-emotion='sad'] .obsidian-tear-two {
-  animation-delay: 0.72s;
+.hero[data-emotion='sad'] .obsidian-tear-trail {
+  animation: obsidian-tear-fall 1.8s steps(4, end) infinite;
+}
+
+.hero[data-emotion='sad'] .obsidian-tear-star {
+  animation-delay: 0.68s;
 }
 
 @keyframes obsidian-tear-fall {
@@ -553,7 +559,7 @@ img {
 
   100% {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
 }
 
@@ -1294,7 +1300,10 @@ footer {
   }
 
   .obsidian-mark-primary {
-    transform: translateY(-50%) scale(var(--face-scale));
+    transform:
+      translateY(-50%)
+      rotate(var(--face-tilt))
+      scale(var(--face-scale));
   }
 
   .obsidian-mark-echo {
@@ -1519,7 +1528,9 @@ footer {
     --face-scale: 1 !important;
     --face-compact: 0 !important;
     --brow-opacity: 0 !important;
+    --surprise-opacity: 0 !important;
     --tear-opacity: 0 !important;
+    --face-tilt: 0deg !important;
     --star-scale: 1 !important;
     --star-rotate: 0deg !important;
     --greater-rotate: 0deg !important;
@@ -1530,7 +1541,8 @@ footer {
   }
 
   .obsidian-brow,
-  .obsidian-tear {
+  .obsidian-surprise-mark,
+  .obsidian-tear-trail {
     display: none;
   }
 

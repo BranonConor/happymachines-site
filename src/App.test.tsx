@@ -119,6 +119,11 @@ describe('HappyMachines site', () => {
 })
 
 describe('Obsidian hero physics', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.history.replaceState({}, '', '/?hero=obsidian')
+  })
+
   const bounds = {
     left: 600,
     top: 180,
@@ -140,7 +145,7 @@ describe('Obsidian hero physics', () => {
 
     expect(far).toEqual({ x: 0, y: 0, proximity: 0 })
     expect(near.proximity).toBeGreaterThan(0)
-    expect(Math.hypot(near.x, near.y)).toBeLessThanOrEqual(18)
+    expect(Math.hypot(near.x, near.y)).toBeLessThanOrEqual(6)
   })
 
   it('returns the exact canonical mouth at rest and a curved smile nearby', () => {
@@ -171,8 +176,38 @@ describe('Obsidian hero physics', () => {
     expect(first).toEqual(second)
     expect(first.state).toBe('sad')
     expect(first.tearOpacity).toBeGreaterThan(0)
-    expect(center.faceScale).toBeCloseTo(0.91)
+    expect(center.faceScale).toBeCloseTo(0.92)
     expect(center.mouth.center).toBeGreaterThan(0)
     expect(center.tearOpacity).toBe(0)
+  })
+
+  it('uses a diagonal curious mouth and eye-local pixel annotations', () => {
+    const curious = getEmotionProfile(0.32)
+    expect(curious.state).toBe('curious')
+    expect(curious.mouth.left).toBeGreaterThan(curious.mouth.right)
+    expect(Math.abs(curious.mouth.center)).toBeLessThan(0.2)
+
+    render(<App />)
+    const greaterBrow = Array.from(
+      document.querySelectorAll<SVGRectElement>('.obsidian-eye-greater .obsidian-brow rect'),
+    )
+    const starBrow = Array.from(
+      document.querySelectorAll<SVGRectElement>('.obsidian-eye-star .obsidian-brow rect'),
+    )
+    const greaterTear = document.querySelector<SVGRectElement>(
+      '.obsidian-eye-greater .obsidian-tear-trail rect',
+    )
+    const starTear = document.querySelector<SVGRectElement>(
+      '.obsidian-eye-star .obsidian-tear-trail rect',
+    )
+
+    expect(greaterBrow).toHaveLength(3)
+    expect(starBrow).toHaveLength(3)
+    expect(Math.min(...greaterBrow.map((pixel) => Number(pixel.getAttribute('x'))))).toBeGreaterThanOrEqual(60)
+    expect(Math.max(...greaterBrow.map((pixel) => Number(pixel.getAttribute('x'))))).toBeLessThan(80)
+    expect(Math.min(...starBrow.map((pixel) => Number(pixel.getAttribute('x'))))).toBeGreaterThan(115)
+    expect(Math.max(...starBrow.map((pixel) => Number(pixel.getAttribute('x'))))).toBeLessThan(140)
+    expect(Number(greaterTear?.getAttribute('x'))).toBeGreaterThanOrEqual(66)
+    expect(Number(starTear?.getAttribute('x'))).toBeGreaterThan(128)
   })
 })

@@ -2,7 +2,7 @@
 
 The public site for **HappyMachines**, an independent AI × Design lab. The experience is an editorial machine playground built with React, TypeScript, and Vite.
 
-The design system uses all-caps Martian Mono for the identity and major editorial display moments, with Inter for body copy. A lightweight Hero Lab compares four production-ready directions built from the exact `>_*` vector geometry: Measured Field, Obsidian Signal, Paper Machine, and Kinetic Glyph. Monochrome Obsidian Signal is the default and uses restrained viscous attraction plus a deterministic radial emotion journey: neutral, curious, surprised, empathetic, then smiling at the face’s original center. The selected direction persists locally and in the `?hero=` URL parameter. Every option uses shared CSS and inline SVG and resolves to an exact static canonical state for reduced motion.
+The design system uses all-caps Martian Mono for the identity and major editorial display moments, with Inter for body copy. A lightweight Hero Lab compares four production-ready directions built from the exact `>_*` vector geometry: Measured Field, Obsidian Signal, Paper Machine, and Kinetic Glyph. Monochrome Obsidian Signal is the default and keeps the mark planted with a six-pixel maximum magnetic lean while a deterministic radial journey carries the expression from neutral through curious, surprised, and empathetic to a smile at the face’s original center. Eye-local pixel brows, scratches, and stepped tear trails share one terminal-native annotation language. The selected direction persists locally and in the `?hero=` URL parameter. Every option uses shared CSS and inline SVG and resolves to an exact static canonical state for reduced motion.
 
 ## Local development
 
