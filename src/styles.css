@@ -503,9 +503,7 @@ img {
 }
 
 .obsidian-mark-echo {
-  right: -5vw;
   opacity: 0.2;
-  transform: translateY(-39%);
 }
 
 .obsidian-mark-echo .machine-part {
@@ -514,15 +512,16 @@ img {
   stroke-width: 0.2;
 }
 
-.obsidian-pixel {
+.obsidian-dither-dot {
   fill: var(--ivory);
-  shape-rendering: crispEdges;
+  shape-rendering: geometricPrecision;
 }
 
-.obsidian-brow {
+.obsidian-brow-curious {
   opacity: var(--brow-opacity);
 }
 
+.obsidian-brow-surprise,
 .obsidian-surprise-mark {
   opacity: var(--surprise-opacity);
 }
@@ -531,16 +530,32 @@ img {
   opacity: 0;
 }
 
-.obsidian-tear-trail .obsidian-pixel {
-  opacity: calc(1 - var(--pixel-index) * 0.24);
+.hero[data-emotion='curious'] .obsidian-brow-curious,
+.hero[data-emotion='surprised'] .obsidian-brow-surprise,
+.hero[data-emotion='surprised'] .obsidian-surprise-mark {
+  animation: obsidian-dither-crawl 1.15s steps(3, end) infinite alternate;
 }
 
 .hero[data-emotion='sad'] .obsidian-tear-trail {
-  animation: obsidian-tear-fall 1.8s steps(4, end) infinite;
+  animation: obsidian-tear-fall 1.65s steps(5, end) infinite;
 }
 
 .hero[data-emotion='sad'] .obsidian-tear-star {
   animation-delay: 0.68s;
+}
+
+@keyframes obsidian-dither-crawl {
+  0% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(0.18px, -0.12px);
+  }
+
+  100% {
+    transform: translate(-0.12px, 0.16px);
+  }
 }
 
 @keyframes obsidian-tear-fall {
@@ -554,12 +569,13 @@ img {
   }
 
   72% {
-    opacity: calc(var(--tear-opacity) * 0.78);
+    opacity: calc(var(--tear-opacity) * 0.72);
+    transform: translate(0.22px, 3.4px);
   }
 
   100% {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translate(-0.18px, 5px);
   }
 }
 
@@ -1307,8 +1323,8 @@ footer {
   }
 
   .obsidian-mark-echo {
-    right: -44vw;
-    transform: translateY(-45%);
+    right: -50vw;
+    transform: translateY(-50%);
   }
 
   .obsidian-signal-line {
@@ -1543,7 +1559,7 @@ footer {
   .obsidian-brow,
   .obsidian-surprise-mark,
   .obsidian-tear-trail {
-    display: none;
+    animation: none !important;
   }
 
 }

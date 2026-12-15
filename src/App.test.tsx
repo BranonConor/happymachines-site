@@ -4,9 +4,11 @@ import App from './App'
 import {
   calculatePointerAttraction,
   CANONICAL_UNDERSCORE_PATH,
+  createEmotionMouthPath,
   createSmilePath,
   EMOTION_THRESHOLDS,
   getEmotionProfile,
+  SURPRISE_MOUTH_PATH,
 } from './components/heroPhysics'
 import { projects } from './data/projects'
 
@@ -168,6 +170,20 @@ describe('Obsidian hero physics', () => {
     expect(getEmotionProfile(1).state).toBe('smile')
   })
 
+  it('keeps surprise in a stable radial range with a true oval mouth', () => {
+    const opening = getEmotionProfile(EMOTION_THRESHOLDS.surprised)
+    const middle = getEmotionProfile(0.52)
+    const closing = getEmotionProfile(EMOTION_THRESHOLDS.sad - 0.001)
+
+    expect(opening.state).toBe('surprised')
+    expect(middle.state).toBe('surprised')
+    expect(closing.state).toBe('surprised')
+    expect(opening.mouthKind).toBe('oval')
+    expect(createEmotionMouthPath(middle)).toBe(SURPRISE_MOUTH_PATH)
+    expect(SURPRISE_MOUTH_PATH).toContain('A6.3 6.3')
+    expect(SURPRISE_MOUTH_PATH).toContain('A2.65 2.65')
+  })
+
   it('keeps emotion and compaction deterministic at each distance', () => {
     const first = getEmotionProfile(0.74)
     const second = getEmotionProfile(0.74)
@@ -176,12 +192,21 @@ describe('Obsidian hero physics', () => {
     expect(first).toEqual(second)
     expect(first.state).toBe('sad')
     expect(first.tearOpacity).toBeGreaterThan(0)
+    expect(getEmotionProfile(0)).toMatchObject({
+      faceScale: 1,
+      compaction: 0,
+      faceTilt: 0,
+      starScale: 1,
+      starRotation: 0,
+      greaterRotation: 0,
+      mouthKind: 'ribbon',
+    })
     expect(center.faceScale).toBeCloseTo(0.92)
     expect(center.mouth.center).toBeGreaterThan(0)
     expect(center.tearOpacity).toBe(0)
   })
 
-  it('uses a diagonal curious mouth and eye-local pixel annotations', () => {
+  it('uses a diagonal curious mouth and eye-local dither annotations', () => {
     const curious = getEmotionProfile(0.32)
     expect(curious.state).toBe('curious')
     expect(curious.mouth.left).toBeGreaterThan(curious.mouth.right)
@@ -189,25 +214,42 @@ describe('Obsidian hero physics', () => {
 
     render(<App />)
     const greaterBrow = Array.from(
-      document.querySelectorAll<SVGRectElement>('.obsidian-eye-greater .obsidian-brow rect'),
+      document.querySelectorAll<SVGCircleElement>('.obsidian-eye-greater .obsidian-brow-curious circle'),
     )
     const starBrow = Array.from(
-      document.querySelectorAll<SVGRectElement>('.obsidian-eye-star .obsidian-brow rect'),
+      document.querySelectorAll<SVGCircleElement>('.obsidian-eye-star .obsidian-brow-curious circle'),
     )
-    const greaterTear = document.querySelector<SVGRectElement>(
-      '.obsidian-eye-greater .obsidian-tear-trail rect',
+    const greaterTear = document.querySelector<SVGCircleElement>(
+      '.obsidian-eye-greater .obsidian-tear-trail circle',
     )
-    const starTear = document.querySelector<SVGRectElement>(
-      '.obsidian-eye-star .obsidian-tear-trail rect',
+    const starTear = document.querySelector<SVGCircleElement>(
+      '.obsidian-eye-star .obsidian-tear-trail circle',
     )
 
-    expect(greaterBrow).toHaveLength(3)
-    expect(starBrow).toHaveLength(3)
-    expect(Math.min(...greaterBrow.map((pixel) => Number(pixel.getAttribute('x'))))).toBeGreaterThanOrEqual(60)
-    expect(Math.max(...greaterBrow.map((pixel) => Number(pixel.getAttribute('x'))))).toBeLessThan(80)
-    expect(Math.min(...starBrow.map((pixel) => Number(pixel.getAttribute('x'))))).toBeGreaterThan(115)
-    expect(Math.max(...starBrow.map((pixel) => Number(pixel.getAttribute('x'))))).toBeLessThan(140)
-    expect(Number(greaterTear?.getAttribute('x'))).toBeGreaterThanOrEqual(66)
-    expect(Number(starTear?.getAttribute('x'))).toBeGreaterThan(128)
+    expect(greaterBrow.length).toBeGreaterThan(45)
+    expect(starBrow.length).toBeGreaterThan(45)
+    expect(Math.min(...greaterBrow.map((dot) => Number(dot.getAttribute('cx'))))).toBeGreaterThanOrEqual(60)
+    expect(Math.max(...greaterBrow.map((dot) => Number(dot.getAttribute('cx'))))).toBeLessThan(80)
+    expect(Math.min(...starBrow.map((dot) => Number(dot.getAttribute('cx'))))).toBeGreaterThan(115)
+    expect(Math.max(...starBrow.map((dot) => Number(dot.getAttribute('cx'))))).toBeLessThan(140)
+    expect(Number(greaterTear?.getAttribute('cx'))).toBeGreaterThan(65)
+    expect(Number(starTear?.getAttribute('cx'))).toBeGreaterThan(127)
+  })
+
+  it('renders primary and echo marks from identical neutral geometry', () => {
+    render(<App />)
+    const primary = document.querySelector<SVGSVGElement>('.obsidian-mark-primary')!
+    const echo = document.querySelector<SVGSVGElement>('.obsidian-mark-echo')!
+
+    expect(primary.getAttribute('viewBox')).toBe(echo.getAttribute('viewBox'))
+    expect(primary.querySelector('.machine-greater')?.getAttribute('d')).toBe(
+      echo.querySelector('.machine-greater')?.getAttribute('d'),
+    )
+    expect(primary.querySelector('.machine-underscore')?.getAttribute('d')).toBe(
+      echo.querySelector('.machine-underscore')?.getAttribute('d'),
+    )
+    expect(primary.querySelector('.machine-star')?.getAttribute('d')).toBe(
+      echo.querySelector('.machine-star')?.getAttribute('d'),
+    )
   })
 })

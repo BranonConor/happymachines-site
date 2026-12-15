@@ -1,8 +1,8 @@
 export const CANONICAL_UNDERSCORE_PATH = 'M87.0537 116.548V111.008H110.753V116.548H87.0537Z'
 export const EMOTION_THRESHOLDS = {
   curious: 0.18,
-  surprised: 0.42,
-  sad: 0.62,
+  surprised: 0.4,
+  sad: 0.64,
   smile: 0.86,
 } as const
 
@@ -28,6 +28,7 @@ export type AttractionResult = {
 }
 
 export type EmotionState = 'neutral' | 'curious' | 'surprised' | 'sad' | 'smile'
+export type MouthKind = 'ribbon' | 'oval'
 
 export type MouthShape = {
   left: number
@@ -50,8 +51,20 @@ export type EmotionProfile = {
   starRotation: number
   greaterRotation: number
   glow: number
+  mouthKind: MouthKind
   mouth: MouthShape
 }
+
+export const SURPRISE_MOUTH_PATH = [
+  'M105.2 113.72',
+  'A6.3 6.3 0 1 1 92.6 113.72',
+  'A6.3 6.3 0 1 1 105.2 113.72',
+  'Z',
+  'M101.55 113.72',
+  'A2.65 2.65 0 1 0 96.25 113.72',
+  'A2.65 2.65 0 1 0 101.55 113.72',
+  'Z',
+].join('')
 
 const clamp = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value))
@@ -172,9 +185,9 @@ export function getEmotionProfile(value: number): EmotionProfile {
   else if (proximity >= EMOTION_THRESHOLDS.curious) state = 'curious'
 
   const compaction = smoothstep(proximity)
-  const curiousRing = ring(proximity, 0.14, 0.22, 0.4, 0.5)
-  const sadRing = ring(proximity, 0.58, 0.68, 0.8, 0.88)
-  const surprisedRing = ring(proximity, 0.36, 0.44, 0.58, 0.66)
+  const curiousRing = ring(proximity, 0.14, 0.22, 0.36, 0.44)
+  const sadRing = ring(proximity, 0.6, 0.68, 0.8, 0.88)
+  const surprisedRing = ring(proximity, 0.34, 0.42, 0.6, 0.68)
   const smileAmount = proximity <= 0.84
     ? 0
     : smoothstep((proximity - 0.84) / 0.16)
@@ -192,8 +205,15 @@ export function getEmotionProfile(value: number): EmotionProfile {
     starRotation: curiousRing * -1.2 + sadRing * 1.1 - smileAmount * 0.5,
     greaterRotation: curiousRing * -0.3 + surprisedRing * 0.2,
     glow: 0.16 + proximity * 0.2,
+    mouthKind: state === 'surprised' ? 'oval' : 'ribbon',
     mouth: interpolateMouth(proximity),
   }
+}
+
+export function createEmotionMouthPath(profile: Pick<EmotionProfile, 'mouthKind' | 'mouth'>): string {
+  return profile.mouthKind === 'oval'
+    ? SURPRISE_MOUTH_PATH
+    : createMouthPath(profile.mouth)
 }
 
 export function createMouthPath(shape: MouthShape): string {
@@ -229,5 +249,5 @@ export function createMouthPath(shape: MouthShape): string {
 }
 
 export function createSmilePath(amount: number): string {
-  return createMouthPath(getEmotionProfile(amount).mouth)
+  return createEmotionMouthPath(getEmotionProfile(amount))
 }
