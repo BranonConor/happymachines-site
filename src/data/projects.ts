@@ -5,6 +5,8 @@ export type Project = {
   description: string
   status: string
   url?: string
+  destinationLabel?: string
+  linkLabel?: string
   identity:
     | { kind: 'image'; src: string; alt: string; treatment?: 'contain' | 'cover'; label?: string }
     | { kind: 'type'; lineOne: string; lineTwo?: string }
@@ -37,7 +39,9 @@ export const projects: Project[] = [
     description:
       'An experimental programming language for executable product intent: define what a product must do, then compile it into portable interfaces.',
     status: 'Public experiment',
-    url: 'https://github.com/BranonConor/myelin',
+    url: 'https://branonconor.github.io/myelin/',
+    destinationLabel: 'Visit live site',
+    linkLabel: 'Visit Myelin live site',
     identity: {
       kind: 'image',
       src: 'projects/myelin-icon.svg',

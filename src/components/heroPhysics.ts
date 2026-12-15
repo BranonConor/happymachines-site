@@ -29,6 +29,33 @@ export type EmotionWheelResult = {
 export type EmotionState = 'neutral' | 'curious' | 'surprised' | 'sad' | 'smile'
 export type MouthKind = 'ribbon' | 'oval'
 
+export const AUTO_EMOTION_SEQUENCE: ReadonlyArray<{
+  state: EmotionState
+  hold: number
+}> = [
+  { state: 'neutral', hold: 2200 },
+  { state: 'surprised', hold: 2600 },
+  { state: 'curious', hold: 2800 },
+  { state: 'sad', hold: 2800 },
+  { state: 'smile', hold: 3000 },
+]
+
+export function shouldAutoCycleEmotions({
+  viewportWidth,
+  coarsePointer,
+  reducedMotion,
+}: {
+  viewportWidth: number
+  coarsePointer: boolean
+  reducedMotion: boolean
+}) {
+  if (reducedMotion || !Number.isFinite(viewportWidth) || viewportWidth <= 0) {
+    return false
+  }
+
+  return coarsePointer || viewportWidth <= 820
+}
+
 export type MouthShape = {
   left: number
   center: number
@@ -132,13 +159,28 @@ const sectorAngles: Record<Exclude<EmotionState, 'neutral'>, number> = {
   surprised: Math.PI * 1.5,
 }
 
+const sectorHalfWidths: Record<Exclude<EmotionState, 'neutral'>, number> = {
+  curious: 40 * Math.PI / 180,
+  sad: 50 * Math.PI / 180,
+  smile: 40 * Math.PI / 180,
+  surprised: 50 * Math.PI / 180,
+}
+
+const stateForAngle = (angle: number): Exclude<EmotionState, 'neutral'> => {
+  const degrees = normalizeAngle(angle) * 180 / Math.PI
+  if (degrees < 40 || degrees >= 320) return 'curious'
+  if (degrees < 140) return 'sad'
+  if (degrees < 220) return 'smile'
+  return 'surprised'
+}
+
 export function mapEmotionWheel({
   pointerX,
   pointerY,
   bounds,
   previousState = 'neutral',
-  deadZoneScale = 0.07,
-  outerRadiusScale = 0.9,
+  deadZoneScale = 0.065,
+  outerRadiusScale = 0.88,
   maxPull = 5,
 }: EmotionWheelInput): EmotionWheelResult {
   if (
@@ -162,8 +204,10 @@ export function mapEmotionWheel({
   const deltaX = pointerX - centerX
   const deltaY = pointerY - centerY
   const distance = Math.hypot(deltaX, deltaY)
-  const angle = normalizeAngle(Math.atan2(deltaY, deltaX))
-  const size = Math.max(bounds.width, bounds.height)
+  const normalizedX = deltaX / (bounds.width / 2)
+  const normalizedY = deltaY / (bounds.height / 2)
+  const angle = normalizeAngle(Math.atan2(normalizedY, normalizedX))
+  const size = Math.min(bounds.width, bounds.height)
   const deadZoneRadius = size * clamp(deadZoneScale, 0, 0.45)
   const outerRadius = size * clamp(outerRadiusScale, deadZoneScale, 1)
 
@@ -178,23 +222,17 @@ export function mapEmotionWheel({
     }
   }
 
-  const candidates = Object.entries(sectorAngles) as Array<
-    [Exclude<EmotionState, 'neutral'>, number]
-  >
-  let state = candidates.reduce((closest, candidate) => (
-    angularDistance(angle, candidate[1]) < angularDistance(angle, closest[1])
-      ? candidate
-      : closest
-  ))[0]
+  let state = stateForAngle(angle)
 
   if (
     previousState !== 'neutral'
-    && angularDistance(angle, sectorAngles[previousState]) <= Math.PI / 4 + Math.PI / 45
+    && angularDistance(angle, sectorAngles[previousState])
+      <= sectorHalfWidths[previousState] + 2 * Math.PI / 180
   ) {
     state = previousState
   }
 
-  const saturationRadius = deadZoneRadius + (outerRadius - deadZoneRadius) * 0.25
+  const saturationRadius = deadZoneRadius + (outerRadius - deadZoneRadius) * 0.16
   const intensity = smoothstep(clamp(
     (distance - deadZoneRadius) / (saturationRadius - deadZoneRadius),
     0,
@@ -207,8 +245,8 @@ export function mapEmotionWheel({
     intensity,
     distance,
     angle,
-    pullX: Math.cos(angle) * pull,
-    pullY: Math.sin(angle) * pull,
+    pullX: distance === 0 ? 0 : deltaX / distance * pull,
+    pullY: distance === 0 ? 0 : deltaY / distance * pull,
   }
 }
 
@@ -232,7 +270,7 @@ export function getWheelEmotionProfile(
   return {
     state,
     proximity: intensity,
-    faceScale: 1 - intensity * 0.13,
+    faceScale: 1 - intensity * 0.05,
     compaction: intensity,
     browOpacity: isCurious,
     surpriseOpacity: isSurprised,

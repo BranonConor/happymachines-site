@@ -37,6 +37,19 @@ function App() {
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    const syncVisibility = () => {
+      document.documentElement.dataset.visibility = document.visibilityState
+    }
+
+    syncVisibility()
+    document.addEventListener('visibilitychange', syncVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility)
+      delete document.documentElement.dataset.visibility
+    }
+  }, [])
+
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
@@ -64,7 +77,7 @@ function App() {
           <div className="projects-heading" data-reveal>
             <h2>Current experiments.</h2>
             <p>
-              Real projects testing different parts of the human-agent relationship.
+              Real projects exploring new technology for human x agent collaboration
             </p>
           </div>
           <div className="project-grid">
@@ -97,15 +110,23 @@ function App() {
 
       <footer id="contact">
         <div className="footer-statement">
-          <img
-            src={`${import.meta.env.BASE_URL}brand/brand-icon-transparent-dark.svg`}
-            alt=""
-            aria-hidden="true"
-          />
-          <div>
+          <div className="footer-lockup">
+            <img
+              src={`${import.meta.env.BASE_URL}brand/brand-icon-transparent-dark.svg`}
+              alt=""
+              aria-hidden="true"
+            />
             <h2>Follow the work.</h2>
-            <p>The public experiments, source, and ongoing questions are on GitHub.</p>
           </div>
+          <p className="footer-intro">
+            The lab's public experiments are built and led by{' '}
+            <a href="https://branon.dev" target="_blank" rel="noreferrer">
+              Branon.dev
+            </a>. Follow along on{' '}
+            <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
+              GitHub
+            </a>.
+          </p>
         </div>
         <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer" className="footer-cta">
           View GitHub <span>↗</span>
@@ -116,6 +137,14 @@ function App() {
             alt="HappyMachines"
           />
           <p>Independent AI × Design lab</p>
+          <a
+            href="https://branon.dev"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="A branon.dev creation (opens in a new tab)"
+          >
+            A branon.dev creation
+          </a>
           <a href="#top">Back to top ↑</a>
         </div>
       </footer>

@@ -3,14 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import {
   CANONICAL_UNDERSCORE_PATH,
+  AUTO_EMOTION_SEQUENCE,
   createEmotionMouthPath,
   createMorphingMouthPath,
   createMouthPath,
   createSmilePath,
   getWheelEmotionProfile,
   mapEmotionWheel,
+  shouldAutoCycleEmotions,
   SURPRISE_MOUTH_PATH,
 } from './components/heroPhysics'
+import { HERO_CREAM } from './components/Hero'
 import { projects } from './data/projects'
 
 vi.stubGlobal(
@@ -21,6 +24,17 @@ vi.stubGlobal(
     disconnect() {}
   },
 )
+
+vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+  addListener: vi.fn(),
+  removeListener: vi.fn(),
+  dispatchEvent: vi.fn(),
+})))
 
 describe('HappyMachines site', () => {
   it('renders the core proposition and exact project catalog', () => {
@@ -37,11 +51,27 @@ describe('HappyMachines site', () => {
     expect(
       Array.from(document.querySelectorAll('.project-copy h3'), (heading) => heading.textContent),
     ).toEqual(expectedProjectNames)
-    expect(document.querySelector('.hero h1')).toHaveTextContent(/the interface is changing/i)
+    expect(document.querySelector('.hero h1')).toHaveTextContent('INTERFACES ARE CHANGING.')
+    expect(document.querySelector('.hero-intro')).toHaveTextContent('AI x design lab')
+    expect(document.querySelector('.hero-proposition')).toHaveTextContent(
+      'We build technology to explore new paradigms in human x agent interaction/product design.',
+    )
+    expect(document.body).not.toHaveTextContent('SIGNAL / 01')
+    expect(document.querySelector('.obsidian-index')).not.toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('NO ONE KNOWS WHERE THIS GOES. THAT IS THE WORK.')
+    expect(document.body).not.toHaveTextContent(
+      'Exploring the frontier of human x agent interaction and product design',
+    )
+    expect(document.body).not.toHaveTextContent(
+      "We're exploring this frontier of human x agent interaction in product design.",
+    )
     const experimentsHeading = document.querySelector('.projects-heading h2')
     const missionHeading = document.querySelector('.mission-heading h2')
     expect(experimentsHeading).toHaveTextContent(/current experiments/i)
     expect(missionHeading).toHaveTextContent(/why we’re here/i)
+    expect(document.querySelector('.projects-heading p')).toHaveTextContent(
+      'Real projects exploring new technology for human x agent collaboration',
+    )
     expect(
       experimentsHeading!.compareDocumentPosition(missionHeading!)
       & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -51,12 +81,21 @@ describe('HappyMachines site', () => {
     projects.forEach((project) => {
       if (project.url) {
         const link = document.querySelector(
-          `a[aria-label="View ${project.name} project"]`,
+          `a[aria-label="${project.linkLabel ?? `View ${project.name} project`}"]`,
         )
         expect(link).toHaveAttribute('href', project.url)
       }
     })
 
+    const myelin = projects.find((project) => project.name === 'Myelin')
+    expect(myelin).toMatchObject({
+      url: 'https://branonconor.github.io/myelin/',
+      destinationLabel: 'Visit live site',
+      linkLabel: 'Visit Myelin live site',
+    })
+    expect(document.querySelector('a[aria-label="Visit Myelin live site"]')).toHaveTextContent(
+      'Visit live site',
+    )
     expect(document.body).not.toHaveTextContent(/happenstance/i)
     expect(document.body).not.toHaveTextContent(/a living system of happy machines/i)
     expect(document.body).toHaveTextContent(/private \/ in development/i)
@@ -83,6 +122,33 @@ describe('HappyMachines site', () => {
     expect(document.querySelector('.hero button[aria-pressed]')).not.toBeInTheDocument()
     expect(document.querySelector('.obsidian-mark-primary')).toBeInTheDocument()
     expect(document.querySelector('.obsidian-mark-echo')).toBeInTheDocument()
+    expect(document.querySelector<HTMLElement>('.hero')?.style.getPropertyValue('--hero-cream')).toBe(
+      HERO_CREAM,
+    )
+  })
+
+  it('uses one traveling mark and a split batched halo per experiment card', () => {
+    render(<App />)
+
+    const cards = document.querySelectorAll('.project-card')
+    expect(document.querySelectorAll('.project-moving-mark')).toHaveLength(cards.length)
+    expect(document.querySelectorAll('.project-orbit-back')).toHaveLength(cards.length)
+    expect(document.querySelectorAll('.project-orbit-front')).toHaveLength(cards.length)
+    cards.forEach((card) => {
+      expect(card.querySelectorAll('.project-orbit-batch')).toHaveLength(6)
+    })
+  })
+
+  it('attributes the lab to branon.dev', () => {
+    render(<App />)
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href="https://branon.dev"]'))
+
+    expect(links).toHaveLength(2)
+    expect(document.querySelector('.footer-intro')).toHaveTextContent(
+      "The lab's public experiments are built and led by Branon.dev. Follow along on GitHub.",
+    )
+    expect(document.body).not.toHaveTextContent('HappyMachines is an independent lab created by Branon.')
+    expect(document.body).toHaveTextContent('A branon.dev creation')
   })
 })
 
@@ -122,21 +188,86 @@ describe('Obsidian hero physics', () => {
     expect(map(centerX - radius, centerY).state).toBe('smile')
   })
 
+  it('selects the calm auto loop only for mobile layouts or coarse pointers', () => {
+    expect(AUTO_EMOTION_SEQUENCE.map(({ state }) => state)).toEqual([
+      'neutral',
+      'surprised',
+      'curious',
+      'sad',
+      'smile',
+    ])
+    expect(shouldAutoCycleEmotions({
+      viewportWidth: 390,
+      coarsePointer: true,
+      reducedMotion: false,
+    })).toBe(true)
+    expect(shouldAutoCycleEmotions({
+      viewportWidth: 768,
+      coarsePointer: false,
+      reducedMotion: false,
+    })).toBe(true)
+    expect(shouldAutoCycleEmotions({
+      viewportWidth: 1440,
+      coarsePointer: true,
+      reducedMotion: false,
+    })).toBe(true)
+    expect(shouldAutoCycleEmotions({
+      viewportWidth: 390,
+      coarsePointer: true,
+      reducedMotion: true,
+    })).toBe(false)
+    expect(shouldAutoCycleEmotions({
+      viewportWidth: 1440,
+      coarsePointer: false,
+      reducedMotion: false,
+    })).toBe(false)
+  })
+
   it('stabilizes diagonal boundaries with sector hysteresis', () => {
     const centerX = bounds.left + bounds.width / 2
     const centerY = bounds.top + bounds.height / 2
     const radius = 288
-    const angle = -44 * Math.PI / 180
+    const angle = -40 * Math.PI / 180
     const pointerX = centerX + Math.cos(angle) * radius
     const pointerY = centerY + Math.sin(angle) * radius
 
-    expect(mapEmotionWheel({ pointerX, pointerY, bounds }).state).toBe('curious')
+    expect(mapEmotionWheel({ pointerX, pointerY, bounds }).state).toBe('surprised')
     expect(mapEmotionWheel({
       pointerX,
       pointerY,
       bounds,
       previousState: 'surprised',
     }).state).toBe('surprised')
+  })
+
+  it('balances cardinal intensity and corrects sector angles for rectangular bounds', () => {
+    const centerX = bounds.left + bounds.width / 2
+    const centerY = bounds.top + bounds.height / 2
+    const radius = 150
+    const directions = [
+      mapEmotionWheel({ pointerX: centerX, pointerY: centerY - radius, bounds }),
+      mapEmotionWheel({ pointerX: centerX + radius, pointerY: centerY, bounds }),
+      mapEmotionWheel({ pointerX: centerX, pointerY: centerY + radius, bounds }),
+      mapEmotionWheel({ pointerX: centerX - radius, pointerY: centerY, bounds }),
+    ]
+
+    expect(directions.map(({ state }) => state)).toEqual([
+      'surprised',
+      'curious',
+      'sad',
+      'smile',
+    ])
+    directions.forEach(({ intensity }) => {
+      expect(intensity).toBe(directions[0].intensity)
+      expect(intensity).toBeGreaterThan(0.9)
+    })
+
+    const diagonal = mapEmotionWheel({
+      pointerX: centerX + radius,
+      pointerY: centerY - radius,
+      bounds,
+    })
+    expect(diagonal.state).toBe('surprised')
   })
 
   it('handles invalid wheel geometry as neutral', () => {
@@ -187,7 +318,7 @@ describe('Obsidian hero physics', () => {
       mouthKind: 'ribbon',
       joyOpacity: 0,
     })
-    expect(active.faceScale).toBeCloseTo(0.87)
+    expect(active.faceScale).toBeCloseTo(0.95)
     expect(active.mouth.left).toBeGreaterThan(active.mouth.right)
     expect(active.tearOpacity).toBe(0)
   })

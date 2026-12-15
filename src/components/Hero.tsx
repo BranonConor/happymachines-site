@@ -8,9 +8,11 @@ import {
 } from 'react'
 import {
   CANONICAL_UNDERSCORE_PATH,
+  AUTO_EMOTION_SEQUENCE,
   createMorphingMouthPath,
   getWheelEmotionProfile,
   mapEmotionWheel,
+  shouldAutoCycleEmotions,
   type EmotionProfile,
   type EmotionState,
 } from './heroPhysics'
@@ -18,6 +20,7 @@ import {
 const GREATER_PATH = 'M60 108.238V102.313L76.3893 95.9652V95.2727L60 88.9248V83L80.0827 91.0023V100.236L60 108.238Z'
 const UNDERSCORE_PATH = CANONICAL_UNDERSCORE_PATH
 const STAR_PATH = 'M132.036 107.007L127.073 98.5044L127.765 95.8498L130.497 96.0037L137.076 103.352L132.036 107.007ZM123.495 107.007L118.455 103.352L125.034 96.0037L127.765 95.8498L128.458 98.5044L123.495 107.007ZM125.495 97.3503L115.8 95.2343L117.762 89.3095L126.765 93.3106L127.765 95.8498L125.495 97.3503ZM127.765 95.8498L125.649 94.1186L124.649 84.3081H130.881L129.881 94.1186L127.765 95.8498ZM130.035 97.3503L127.765 95.8498L128.765 93.3106L137.768 89.3095L139.73 95.2343L130.035 97.3503Z'
+export const HERO_CREAM = '#F8F3E5'
 
 type DitherDot = [cx: number, cy: number, radius: number, opacity: number]
 
@@ -342,7 +345,6 @@ function HeroVisual({
         underscoreRef={smilePathRef}
         expressive
       />
-      <span className="obsidian-index">SIGNAL / 01</span>
     </div>
   )
 }
@@ -410,6 +412,9 @@ export function Hero() {
   const latestPointerRef = useRef({ x: 0, y: 0, pending: false })
   const isVisibleRef = useRef(true)
   const isIntersectingRef = useRef(true)
+  const autoTimerRef = useRef<number | null>(null)
+  const autoModeRef = useRef(false)
+  const reducedMotionRef = useRef(false)
   const physicsRef = useRef({
     profile: getWheelEmotionProfile('neutral', 0),
     targetState: 'neutral' as EmotionState,
@@ -437,7 +442,6 @@ export function Hero() {
     hero.style.setProperty('--star-scale', `${emotion.starScale}`)
     hero.style.setProperty('--star-rotate', `${emotion.starRotation}deg`)
     hero.style.setProperty('--greater-rotate', `${emotion.greaterRotation}deg`)
-    hero.style.setProperty('--obsidian-glow-blur', `${5 + emotion.glow * 18}px`)
     hero.dataset.emotion = emotion.state
     smilePathRef.current?.setAttribute(
       'd',
@@ -546,6 +550,42 @@ export function Hero() {
     startPhysics()
   }, [renderPhysics, startPhysics])
 
+  const setEmotionTarget = useCallback((state: EmotionState) => {
+    const physics = physicsRef.current
+    latestPointerRef.current.pending = false
+    physics.targetState = state
+    physics.targetIntensity = state === 'neutral' ? 0 : 1
+    physics.targetX = 0
+    physics.targetY = 0
+    startPhysics()
+  }, [startPhysics])
+
+  const stopAutoLoop = useCallback((reset = true) => {
+    if (autoTimerRef.current !== null) {
+      window.clearTimeout(autoTimerRef.current)
+      autoTimerRef.current = null
+    }
+    if (reset) resetPhysics(true)
+  }, [resetPhysics])
+
+  const startAutoLoop = useCallback(function cycle(index = 0) {
+    if (
+      !autoModeRef.current
+      || reducedMotionRef.current
+      || !isVisibleRef.current
+    ) return
+
+    if (autoTimerRef.current !== null) {
+      window.clearTimeout(autoTimerRef.current)
+    }
+    const step = AUTO_EMOTION_SEQUENCE[index]
+    setEmotionTarget(step.state)
+    autoTimerRef.current = window.setTimeout(
+      () => cycle((index + 1) % AUTO_EMOTION_SEQUENCE.length),
+      step.hold,
+    )
+  }, [setEmotionTarget])
+
   useEffect(() => {
     const hero = heroRef.current
     if (!hero) return
@@ -558,7 +598,11 @@ export function Hero() {
     const setMotionState = () => {
       isVisibleRef.current = isIntersectingRef.current && !document.hidden
       hero.dataset.motion = isVisibleRef.current ? 'active' : 'paused'
-      if (!isVisibleRef.current) resetPhysics(true)
+      if (!isVisibleRef.current) {
+        stopAutoLoop(true)
+      } else if (autoModeRef.current) {
+        startAutoLoop(0)
+      }
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -578,17 +622,49 @@ export function Hero() {
       observer.disconnect()
       window.removeEventListener('resize', updateBounds)
       document.removeEventListener('visibilitychange', handleVisibility)
+      stopAutoLoop(false)
       if (animationFrameRef.current !== null) {
         window.cancelAnimationFrame(animationFrameRef.current)
       }
     }
-  }, [resetPhysics])
+  }, [startAutoLoop, stopAutoLoop])
+
+  useEffect(() => {
+    const coarsePointer = window.matchMedia('(pointer: coarse)')
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    const updateInteractionMode = () => {
+      reducedMotionRef.current = reducedMotion.matches
+      autoModeRef.current = shouldAutoCycleEmotions({
+        viewportWidth: window.innerWidth,
+        coarsePointer: coarsePointer.matches,
+        reducedMotion: reducedMotion.matches,
+      })
+
+      if (autoModeRef.current && isVisibleRef.current) {
+        startAutoLoop(0)
+      } else {
+        stopAutoLoop(true)
+      }
+    }
+
+    updateInteractionMode()
+    coarsePointer.addEventListener('change', updateInteractionMode)
+    reducedMotion.addEventListener('change', updateInteractionMode)
+    window.addEventListener('resize', updateInteractionMode)
+
+    return () => {
+      coarsePointer.removeEventListener('change', updateInteractionMode)
+      reducedMotion.removeEventListener('change', updateInteractionMode)
+      window.removeEventListener('resize', updateInteractionMode)
+    }
+  }, [startAutoLoop, stopAutoLoop])
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (
       event.pointerType === 'touch'
-      || window.matchMedia('(pointer: coarse)').matches
-      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || autoModeRef.current
+      || reducedMotionRef.current
     ) return
 
     if (!faceBoundsRef.current) {
@@ -604,7 +680,9 @@ export function Hero() {
     startPhysics()
   }
 
-  const resetPointer = () => resetPhysics()
+  const resetPointer = () => {
+    if (!autoModeRef.current) resetPhysics()
+  }
   const refreshBounds = () => {
     faceBoundsRef.current = heroRef.current
       ?.querySelector<SVGSVGElement>('.obsidian-mark-echo')
@@ -617,18 +695,18 @@ export function Hero() {
       id="top"
       ref={heroRef}
       data-motion="active"
+      style={{ '--hero-cream': HERO_CREAM } as CSSProperties}
       onPointerEnter={refreshBounds}
       onPointerMove={handlePointerMove}
       onPointerLeave={resetPointer}
     >
       <HeroVisual smilePathRef={smilePathRef} />
       <div className="hero-copy">
-        <p className="hero-intro">Independent AI × Design lab</p>
-        <h1>The interface is changing.</h1>
+        <p className="hero-intro">AI x design lab</p>
+        <h1>INTERFACES ARE CHANGING.</h1>
         <p className="hero-proposition">
-          HappyMachines explores how people and agents might work, make, and think together.
+          We build technology to explore new paradigms in human x agent interaction/product design.
         </p>
-        <p className="hero-support">No one knows where this goes. That is the work.</p>
         <a className="text-link" href="#work">Explore the work <span>↓</span></a>
       </div>
     </section>
