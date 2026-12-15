@@ -1,8 +1,20 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type Ref,
+} from 'react'
+import {
+  calculatePointerAttraction,
+  CANONICAL_UNDERSCORE_PATH,
+  createSmilePath,
+} from './heroPhysics'
 
 const GREATER_PATH = 'M60 108.238V102.313L76.3893 95.9652V95.2727L60 88.9248V83L80.0827 91.0023V100.236L60 108.238Z'
-const UNDERSCORE_PATH = 'M87.0537 116.548V111.008H110.753V116.548H87.0537Z'
+const UNDERSCORE_PATH = CANONICAL_UNDERSCORE_PATH
 const STAR_PATH = 'M132.036 107.007L127.073 98.5044L127.765 95.8498L130.497 96.0037L137.076 103.352L132.036 107.007ZM123.495 107.007L118.455 103.352L125.034 96.0037L127.765 95.8498L128.458 98.5044L123.495 107.007ZM125.495 97.3503L115.8 95.2343L117.762 89.3095L126.765 93.3106L127.765 95.8498L125.495 97.3503ZM127.765 95.8498L125.649 94.1186L124.649 84.3081H130.881L129.881 94.1186L127.765 95.8498ZM130.035 97.3503L127.765 95.8498L128.765 93.3106L137.768 89.3095L139.73 95.2343L130.035 97.3503Z'
+const MAX_SPRING_DISPLACEMENT = 40
 
 const heroVariants = [
   { id: 'precision', name: 'Measured Field' },
@@ -21,10 +33,16 @@ const getInitialVariant = (): HeroVariant => {
   if (isHeroVariant(queryVariant)) return queryVariant
 
   const storedVariant = window.localStorage.getItem('happymachines-hero')
-  return isHeroVariant(storedVariant) ? storedVariant : 'precision'
+  return isHeroVariant(storedVariant) ? storedVariant : 'obsidian'
 }
 
-function MachineMark({ className }: { className: string }) {
+function MachineMark({
+  className,
+  underscoreRef,
+}: {
+  className: string
+  underscoreRef?: Ref<SVGPathElement>
+}) {
   return (
     <svg
       className={className}
@@ -33,7 +51,11 @@ function MachineMark({ className }: { className: string }) {
       xmlns="http://www.w3.org/2000/svg"
     >
       <path className="machine-part machine-greater" d={GREATER_PATH} />
-      <path className="machine-part machine-underscore" d={UNDERSCORE_PATH} />
+      <path
+        className="machine-part machine-underscore"
+        d={UNDERSCORE_PATH}
+        ref={underscoreRef}
+      />
       <path className="machine-part machine-star" d={STAR_PATH} />
     </svg>
   )
@@ -58,12 +80,21 @@ function SingleGlyph({
   )
 }
 
-function HeroVisual({ variant }: { variant: HeroVariant }) {
+function HeroVisual({
+  variant,
+  smilePathRef,
+}: {
+  variant: HeroVariant
+  smilePathRef: Ref<SVGPathElement>
+}) {
   if (variant === 'obsidian') {
     return (
       <div className="hero-visual hero-visual-obsidian" aria-hidden="true">
         <MachineMark className="obsidian-mark obsidian-mark-echo" />
-        <MachineMark className="obsidian-mark obsidian-mark-primary" />
+        <MachineMark
+          className="obsidian-mark obsidian-mark-primary"
+          underscoreRef={smilePathRef}
+        />
         <span className="obsidian-signal-line" />
         <span className="obsidian-index">SIGNAL / 01</span>
       </div>
@@ -117,6 +148,20 @@ function HeroVisual({ variant }: { variant: HeroVariant }) {
 export function HeroLab() {
   const [variant, setVariant] = useState<HeroVariant>(getInitialVariant)
   const heroRef = useRef<HTMLElement>(null)
+  const smilePathRef = useRef<SVGPathElement>(null)
+  const animationFrameRef = useRef<number | null>(null)
+  const lastFrameRef = useRef(0)
+  const physicsRef = useRef({
+    x: 0,
+    y: 0,
+    velocityX: 0,
+    velocityY: 0,
+    smile: 0,
+    smileVelocity: 0,
+    targetX: 0,
+    targetY: 0,
+    targetSmile: 0,
+  })
 
   useEffect(() => {
     window.localStorage.setItem('happymachines-hero', variant)
@@ -125,14 +170,136 @@ export function HeroLab() {
     window.history.replaceState(window.history.state, '', url)
   }, [variant])
 
+  useEffect(() => () => {
+    if (animationFrameRef.current !== null) {
+      window.cancelAnimationFrame(animationFrameRef.current)
+    }
+  }, [])
+
+  const renderPhysics = () => {
+    const hero = heroRef.current
+    if (!hero) return
+    const physics = physicsRef.current
+    hero.style.setProperty('--machine-x', `${physics.x}px`)
+    hero.style.setProperty('--machine-y', `${physics.y}px`)
+    smilePathRef.current?.setAttribute('d', createSmilePath(physics.smile))
+  }
+
+  const animatePhysics = (time: number) => {
+    const physics = physicsRef.current
+    const frameScale = lastFrameRef.current
+      ? Math.min((time - lastFrameRef.current) / 16.67, 2)
+      : 1
+    lastFrameRef.current = time
+
+    const positionSpring = 0.085 * frameScale
+    const positionDamping = 0.78 ** frameScale
+    physics.velocityX = (physics.velocityX + (physics.targetX - physics.x) * positionSpring) * positionDamping
+    physics.velocityY = (physics.velocityY + (physics.targetY - physics.y) * positionSpring) * positionDamping
+    physics.x += physics.velocityX * frameScale
+    physics.y += physics.velocityY * frameScale
+    const displacement = Math.hypot(physics.x, physics.y)
+    if (displacement > MAX_SPRING_DISPLACEMENT) {
+      const scale = MAX_SPRING_DISPLACEMENT / displacement
+      physics.x *= scale
+      physics.y *= scale
+    }
+
+    const smileSpring = 0.1 * frameScale
+    const smileDamping = 0.76 ** frameScale
+    physics.smileVelocity = (
+      physics.smileVelocity
+      + (physics.targetSmile - physics.smile) * smileSpring
+    ) * smileDamping
+    physics.smile += physics.smileVelocity * frameScale
+    physics.smile = Math.min(1, Math.max(0, physics.smile))
+
+    renderPhysics()
+
+    const isSettled = (
+      Math.abs(physics.targetX - physics.x) < 0.02
+      && Math.abs(physics.targetY - physics.y) < 0.02
+      && Math.abs(physics.velocityX) < 0.02
+      && Math.abs(physics.velocityY) < 0.02
+      && Math.abs(physics.targetSmile - physics.smile) < 0.002
+      && Math.abs(physics.smileVelocity) < 0.002
+    )
+
+    if (isSettled) {
+      physics.x = physics.targetX
+      physics.y = physics.targetY
+      physics.smile = physics.targetSmile
+      physics.velocityX = 0
+      physics.velocityY = 0
+      physics.smileVelocity = 0
+      renderPhysics()
+      animationFrameRef.current = null
+      lastFrameRef.current = 0
+      return
+    }
+
+    animationFrameRef.current = window.requestAnimationFrame(animatePhysics)
+  }
+
+  const startPhysics = () => {
+    if (animationFrameRef.current === null) {
+      animationFrameRef.current = window.requestAnimationFrame(animatePhysics)
+    }
+  }
+
+  const resetPhysics = (immediate = false) => {
+    const physics = physicsRef.current
+    physics.targetX = 0
+    physics.targetY = 0
+    physics.targetSmile = 0
+
+    if (immediate) {
+      if (animationFrameRef.current !== null) {
+        window.cancelAnimationFrame(animationFrameRef.current)
+      }
+      animationFrameRef.current = null
+      lastFrameRef.current = 0
+      physics.x = 0
+      physics.y = 0
+      physics.velocityX = 0
+      physics.velocityY = 0
+      physics.smile = 0
+      physics.smileVelocity = 0
+      renderPhysics()
+      return
+    }
+
+    startPhysics()
+  }
+
   const selectVariant = (nextVariant: HeroVariant) => {
+    resetPhysics(true)
     setVariant(nextVariant)
-    heroRef.current?.style.setProperty('--machine-x', '0px')
-    heroRef.current?.style.setProperty('--machine-y', '0px')
   }
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (event.pointerType === 'touch') return
+    if (
+      event.pointerType === 'touch'
+      || window.matchMedia('(pointer: coarse)').matches
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) return
+
+    if (variant === 'obsidian') {
+      const face = heroRef.current?.querySelector<SVGSVGElement>('.obsidian-mark-primary')
+      if (!face) return
+      const attraction = calculatePointerAttraction({
+        pointerX: event.clientX,
+        pointerY: event.clientY,
+        bounds: face.getBoundingClientRect(),
+      })
+      const physics = physicsRef.current
+      physics.targetX = attraction.x
+      physics.targetY = attraction.y
+      physics.targetSmile = attraction.proximity
+      startPhysics()
+      return
+    }
+
     const bounds = event.currentTarget.getBoundingClientRect()
     const x = (event.clientX - bounds.left) / bounds.width - 0.5
     const y = (event.clientY - bounds.top) / bounds.height - 0.5
@@ -141,6 +308,10 @@ export function HeroLab() {
   }
 
   const resetPointer = () => {
+    if (variant === 'obsidian') {
+      resetPhysics()
+      return
+    }
     heroRef.current?.style.setProperty('--machine-x', '0px')
     heroRef.current?.style.setProperty('--machine-y', '0px')
   }
@@ -156,7 +327,7 @@ export function HeroLab() {
       onPointerMove={handlePointerMove}
       onPointerLeave={resetPointer}
     >
-      <HeroVisual variant={variant} />
+      <HeroVisual variant={variant} smilePathRef={smilePathRef} />
       <div className="hero-copy">
         <p className="hero-intro">Independent AI × Design lab</p>
         <h1>The interface is changing.</h1>

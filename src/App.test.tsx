@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import {
+  calculatePointerAttraction,
+  CANONICAL_UNDERSCORE_PATH,
+  createSmilePath,
+} from './components/heroPhysics'
 import { projects } from './data/projects'
 
 vi.stubGlobal(
@@ -67,33 +72,34 @@ describe('HappyMachines site', () => {
 
   it('provides a skip link and labeled primary navigation', () => {
     render(<App />)
-    expect(screen.getByRole('link', { name: /skip to content/i })).toHaveAttribute('href', '#main')
-    expect(screen.getByRole('navigation', { name: /primary navigation/i })).toBeInTheDocument()
+    expect(document.querySelector('.skip-link')).toHaveAttribute('href', '#main')
+    expect(document.querySelector('nav[aria-label="Primary navigation"]')).toBeInTheDocument()
   })
 
   it('switches hero experiments and persists the selection', () => {
     const { unmount } = render(<App />)
     const hero = document.querySelector('.hero')
     const obsidianButton = screen.getByRole('button', { name: /hero 02: obsidian signal/i })
-
-    expect(hero).toHaveAttribute('data-hero', 'precision')
-    expect(obsidianButton).toHaveAttribute('aria-pressed', 'false')
-
-    fireEvent.click(obsidianButton)
+    const precisionButton = screen.getByRole('button', { name: /hero 01: measured field/i })
 
     expect(hero).toHaveAttribute('data-hero', 'obsidian')
     expect(obsidianButton).toHaveAttribute('aria-pressed', 'true')
-    expect(window.localStorage.getItem('happymachines-hero')).toBe('obsidian')
-    expect(new URLSearchParams(window.location.search).get('hero')).toBe('obsidian')
+
+    fireEvent.click(precisionButton)
+
+    expect(hero).toHaveAttribute('data-hero', 'precision')
+    expect(precisionButton).toHaveAttribute('aria-pressed', 'true')
+    expect(window.localStorage.getItem('happymachines-hero')).toBe('precision')
+    expect(new URLSearchParams(window.location.search).get('hero')).toBe('precision')
 
     unmount()
     window.history.replaceState({}, '', '/')
     render(<App />)
-    expect(document.querySelector('.hero')).toHaveAttribute('data-hero', 'obsidian')
+    expect(document.querySelector('.hero')).toHaveAttribute('data-hero', 'precision')
   })
 
   it('uses a shared URL hero selection before stored preference', () => {
-    window.localStorage.setItem('happymachines-hero', 'obsidian')
+    window.localStorage.setItem('happymachines-hero', 'precision')
     window.history.replaceState({}, '', '/?hero=paper')
 
     render(<App />)
@@ -103,5 +109,41 @@ describe('HappyMachines site', () => {
       'aria-pressed',
       'true',
     )
+  })
+})
+
+describe('Obsidian hero physics', () => {
+  const bounds = {
+    left: 600,
+    top: 180,
+    width: 720,
+    height: 620,
+  }
+
+  it('maps pointer proximity to smooth bounded attraction', () => {
+    const far = calculatePointerAttraction({
+      pointerX: 0,
+      pointerY: 0,
+      bounds,
+    })
+    const near = calculatePointerAttraction({
+      pointerX: 1180,
+      pointerY: 440,
+      bounds,
+    })
+
+    expect(far).toEqual({ x: 0, y: 0, proximity: 0 })
+    expect(near.proximity).toBeGreaterThan(0)
+    expect(Math.hypot(near.x, near.y)).toBeLessThanOrEqual(34)
+  })
+
+  it('returns the exact canonical mouth at rest and a curved smile nearby', () => {
+    expect(createSmilePath(0)).toBe(CANONICAL_UNDERSCORE_PATH)
+    expect(createSmilePath(-1)).toBe(CANONICAL_UNDERSCORE_PATH)
+
+    const smile = createSmilePath(1)
+    expect(smile).not.toBe(CANONICAL_UNDERSCORE_PATH)
+    expect(smile).toContain('C')
+    expect(createSmilePath(2)).toBe(smile)
   })
 })

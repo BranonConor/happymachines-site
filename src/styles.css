@@ -421,6 +421,10 @@ img {
   background: var(--ivory);
 }
 
+.hero[data-hero='obsidian'] :focus-visible {
+  outline-color: var(--ivory);
+}
+
 .obsidian-mark {
   position: absolute;
   top: 50%;
@@ -438,17 +442,17 @@ img {
   fill: #080909;
   stroke: rgba(248, 243, 229, 0.7);
   stroke-width: 0.28;
-  transform: translate(calc(var(--machine-x) * -0.65), calc(var(--machine-y) * -0.3));
+  transform: translate(calc(var(--machine-x) * 0.72), calc(var(--machine-y) * 0.68));
 }
 
 .obsidian-mark-primary .machine-underscore {
   fill: var(--ivory);
-  transform: translate(calc(var(--machine-x) * 0.2), calc(var(--machine-y) * 0.2));
+  transform: translate(calc(var(--machine-x) * 0.92), calc(var(--machine-y) * 0.9));
 }
 
 .obsidian-mark-primary .machine-star {
-  fill: var(--coral);
-  transform: translate(calc(var(--machine-x) * 0.75), calc(var(--machine-y) * -0.45));
+  fill: var(--ivory);
+  transform: translate(calc(var(--machine-x) * 1.08), calc(var(--machine-y) * 1.04));
 }
 
 .obsidian-mark-echo {
@@ -469,8 +473,8 @@ img {
   right: 0;
   width: 34%;
   height: 3px;
-  background: var(--coral);
-  box-shadow: 0 0 22px rgba(255, 91, 69, 0.46);
+  background: var(--ivory);
+  box-shadow: 0 0 22px rgba(248, 243, 229, 0.32);
 }
 
 .obsidian-index {
