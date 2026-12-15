@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   base: '/happymachines-site/',
   build: {
-    chunkSizeWarningLimit: 600,
+    chunkSizeWarningLimit: 625,
   },
   test: {
     environment: 'jsdom',

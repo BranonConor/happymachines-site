@@ -22,11 +22,14 @@ export function ProjectCard({ project }: { project: Project }) {
         <span>{project.category}</span>
         <div className={`project-signature signature-${project.identity.kind}`}>
           {project.identity.kind === 'image' ? (
-            <img
-              src={`${import.meta.env.BASE_URL}${project.identity.src}`}
-              alt={project.identity.alt}
-              className={project.identity.treatment === 'cover' ? 'signature-cover' : ''}
-            />
+            <>
+              <img
+                src={`${import.meta.env.BASE_URL}${project.identity.src}`}
+                alt={project.identity.alt}
+                className={project.identity.treatment === 'cover' ? 'signature-cover' : ''}
+              />
+              {project.identity.label ? <small>{project.identity.label}</small> : null}
+            </>
           ) : (
             <strong aria-hidden="true">{project.identity.lineOne.slice(0, 2)}</strong>
           )}

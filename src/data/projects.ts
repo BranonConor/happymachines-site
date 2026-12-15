@@ -6,9 +6,9 @@ export type Project = {
   status: string
   url?: string
   identity:
-    | { kind: 'image'; src: string; alt: string; treatment?: 'contain' | 'cover' }
+    | { kind: 'image'; src: string; alt: string; treatment?: 'contain' | 'cover'; label?: string }
     | { kind: 'type'; lineOne: string; lineTwo?: string }
-  accent: 'lime' | 'coral' | 'blue' | 'ivory' | 'yellow'
+  accent: 'lime' | 'coral' | 'blue' | 'violet' | 'yellow'
   size?: 'wide'
 }
 
@@ -59,7 +59,7 @@ export const projects: Project[] = [
       alt: 'Thesis mark',
       treatment: 'contain',
     },
-    accent: 'ivory',
+    accent: 'violet',
   },
   {
     name: 'INCLUSION.md',
@@ -80,16 +80,17 @@ export const projects: Project[] = [
   {
     name: 'AgentCorp',
     index: '05',
-    category: 'Copilot extension',
+    category: 'Agent collaboration',
     description:
       'An agent-collaboration experiment that makes local Copilot sessions visible as a shared office inside the GitHub Copilot app.',
     status: 'Public extension',
     url: 'https://github.com/BranonConor/agentcorp',
     identity: {
       kind: 'image',
-      src: 'projects/agentcorp-extension-concept.svg',
-      alt: 'Extension glyph for AgentCorp',
+      src: 'projects/github-mark.svg',
+      alt: 'GitHub mark',
       treatment: 'contain',
+      label: 'Copilot extension',
     },
     accent: 'blue',
   },

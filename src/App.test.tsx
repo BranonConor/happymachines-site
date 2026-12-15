@@ -32,18 +32,25 @@ describe('HappyMachines site', () => {
     ).toBeInTheDocument()
 
     projects.forEach((project) => {
-      expect(screen.getByRole('heading', { name: project.name })).toBeInTheDocument()
+      expect(screen.getByText(project.name, { selector: 'h3' })).toBeInTheDocument()
       if (project.url) {
-        expect(screen.getByRole('link', { name: `View ${project.name} project` })).toHaveAttribute(
-          'href',
-          project.url,
-        )
+        expect(
+          screen.getByLabelText(`View ${project.name} project`),
+        ).toHaveAttribute('href', project.url)
       }
     })
 
     expect(screen.queryByText(/happenstance/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/a living system of happy machines/i)).not.toBeInTheDocument()
     expect(screen.getByText(/private \/ in development/i)).toBeInTheDocument()
-    expect(projects.find((project) => project.name === 'Thesis')?.url).toBeUndefined()
+    const thesis = projects.find((project) => project.name === 'Thesis')
+    const agentCorp = projects.find((project) => project.name === 'AgentCorp')
+    expect(thesis?.url).toBeUndefined()
+    expect(thesis?.accent).toBe('violet')
+    expect(agentCorp?.identity).toMatchObject({
+      src: 'projects/github-mark.svg',
+      label: 'Copilot extension',
+    })
   })
 
   it('provides a skip link and labeled primary navigation', () => {

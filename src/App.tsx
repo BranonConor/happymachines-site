@@ -92,7 +92,6 @@ function App() {
             >
               <MachineScene />
             </Suspense>
-            <p>A living system of Happy Machines. Each one moves, reacts, and finds its place.</p>
           </div>
         </section>
 
