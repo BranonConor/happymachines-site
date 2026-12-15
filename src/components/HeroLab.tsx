@@ -8,13 +8,14 @@ import {
 import {
   calculatePointerAttraction,
   CANONICAL_UNDERSCORE_PATH,
-  createSmilePath,
+  createMouthPath,
+  getEmotionProfile,
 } from './heroPhysics'
 
 const GREATER_PATH = 'M60 108.238V102.313L76.3893 95.9652V95.2727L60 88.9248V83L80.0827 91.0023V100.236L60 108.238Z'
 const UNDERSCORE_PATH = CANONICAL_UNDERSCORE_PATH
 const STAR_PATH = 'M132.036 107.007L127.073 98.5044L127.765 95.8498L130.497 96.0037L137.076 103.352L132.036 107.007ZM123.495 107.007L118.455 103.352L125.034 96.0037L127.765 95.8498L128.458 98.5044L123.495 107.007ZM125.495 97.3503L115.8 95.2343L117.762 89.3095L126.765 93.3106L127.765 95.8498L125.495 97.3503ZM127.765 95.8498L125.649 94.1186L124.649 84.3081H130.881L129.881 94.1186L127.765 95.8498ZM130.035 97.3503L127.765 95.8498L128.765 93.3106L137.768 89.3095L139.73 95.2343L130.035 97.3503Z'
-const MAX_SPRING_DISPLACEMENT = 40
+const MAX_SPRING_DISPLACEMENT = 22
 
 const heroVariants = [
   { id: 'precision', name: 'Measured Field' },
@@ -39,9 +40,11 @@ const getInitialVariant = (): HeroVariant => {
 function MachineMark({
   className,
   underscoreRef,
+  expressive = false,
 }: {
   className: string
   underscoreRef?: Ref<SVGPathElement>
+  expressive?: boolean
 }) {
   return (
     <svg
@@ -57,6 +60,14 @@ function MachineMark({
         ref={underscoreRef}
       />
       <path className="machine-part machine-star" d={STAR_PATH} />
+      {expressive && (
+        <g className="obsidian-expression">
+          <path className="obsidian-brow obsidian-brow-left" d="M119 81H124V82.25H119Z" />
+          <path className="obsidian-brow obsidian-brow-right" d="M132 78.75H138V80H132Z" />
+          <rect className="obsidian-tear obsidian-tear-one" x="129" y="106" width="1.7" height="2.8" rx="0.35" />
+          <rect className="obsidian-tear obsidian-tear-two" x="134" y="108" width="1.4" height="2.3" rx="0.3" />
+        </g>
+      )}
     </svg>
   )
 }
@@ -94,6 +105,7 @@ function HeroVisual({
         <MachineMark
           className="obsidian-mark obsidian-mark-primary"
           underscoreRef={smilePathRef}
+          expressive
         />
         <span className="obsidian-signal-line" />
         <span className="obsidian-index">SIGNAL / 01</span>
@@ -156,11 +168,10 @@ export function HeroLab() {
     y: 0,
     velocityX: 0,
     velocityY: 0,
-    smile: 0,
-    smileVelocity: 0,
+    proximity: 0,
     targetX: 0,
     targetY: 0,
-    targetSmile: 0,
+    targetProximity: 0,
   })
 
   useEffect(() => {
@@ -180,9 +191,19 @@ export function HeroLab() {
     const hero = heroRef.current
     if (!hero) return
     const physics = physicsRef.current
+    const emotion = getEmotionProfile(physics.proximity)
     hero.style.setProperty('--machine-x', `${physics.x}px`)
     hero.style.setProperty('--machine-y', `${physics.y}px`)
-    smilePathRef.current?.setAttribute('d', createSmilePath(physics.smile))
+    hero.style.setProperty('--face-scale', `${emotion.faceScale}`)
+    hero.style.setProperty('--face-compact', `${emotion.compaction}`)
+    hero.style.setProperty('--brow-opacity', `${emotion.browOpacity}`)
+    hero.style.setProperty('--tear-opacity', `${emotion.tearOpacity}`)
+    hero.style.setProperty('--star-scale', `${emotion.starScale}`)
+    hero.style.setProperty('--star-rotate', `${emotion.starRotation}deg`)
+    hero.style.setProperty('--greater-rotate', `${emotion.greaterRotation}deg`)
+    hero.style.setProperty('--obsidian-glow-blur', `${5 + emotion.glow * 18}px`)
+    hero.dataset.emotion = emotion.state
+    smilePathRef.current?.setAttribute('d', createMouthPath(emotion.mouth))
   }
 
   const animatePhysics = (time: number) => {
@@ -192,8 +213,8 @@ export function HeroLab() {
       : 1
     lastFrameRef.current = time
 
-    const positionSpring = 0.085 * frameScale
-    const positionDamping = 0.78 ** frameScale
+    const positionSpring = 0.11 * frameScale
+    const positionDamping = 0.56 ** frameScale
     physics.velocityX = (physics.velocityX + (physics.targetX - physics.x) * positionSpring) * positionDamping
     physics.velocityY = (physics.velocityY + (physics.targetY - physics.y) * positionSpring) * positionDamping
     physics.x += physics.velocityX * frameScale
@@ -205,14 +226,10 @@ export function HeroLab() {
       physics.y *= scale
     }
 
-    const smileSpring = 0.1 * frameScale
-    const smileDamping = 0.76 ** frameScale
-    physics.smileVelocity = (
-      physics.smileVelocity
-      + (physics.targetSmile - physics.smile) * smileSpring
-    ) * smileDamping
-    physics.smile += physics.smileVelocity * frameScale
-    physics.smile = Math.min(1, Math.max(0, physics.smile))
+    const proximityResponse = 1 - 0.78 ** frameScale
+    physics.proximity += (
+      physics.targetProximity - physics.proximity
+    ) * proximityResponse
 
     renderPhysics()
 
@@ -221,17 +238,15 @@ export function HeroLab() {
       && Math.abs(physics.targetY - physics.y) < 0.02
       && Math.abs(physics.velocityX) < 0.02
       && Math.abs(physics.velocityY) < 0.02
-      && Math.abs(physics.targetSmile - physics.smile) < 0.002
-      && Math.abs(physics.smileVelocity) < 0.002
+      && Math.abs(physics.targetProximity - physics.proximity) < 0.002
     )
 
     if (isSettled) {
       physics.x = physics.targetX
       physics.y = physics.targetY
-      physics.smile = physics.targetSmile
+      physics.proximity = physics.targetProximity
       physics.velocityX = 0
       physics.velocityY = 0
-      physics.smileVelocity = 0
       renderPhysics()
       animationFrameRef.current = null
       lastFrameRef.current = 0
@@ -251,7 +266,7 @@ export function HeroLab() {
     const physics = physicsRef.current
     physics.targetX = 0
     physics.targetY = 0
-    physics.targetSmile = 0
+    physics.targetProximity = 0
 
     if (immediate) {
       if (animationFrameRef.current !== null) {
@@ -263,8 +278,7 @@ export function HeroLab() {
       physics.y = 0
       physics.velocityX = 0
       physics.velocityY = 0
-      physics.smile = 0
-      physics.smileVelocity = 0
+      physics.proximity = 0
       renderPhysics()
       return
     }
@@ -285,17 +299,18 @@ export function HeroLab() {
     ) return
 
     if (variant === 'obsidian') {
-      const face = heroRef.current?.querySelector<SVGSVGElement>('.obsidian-mark-primary')
+      const face = heroRef.current?.querySelector<SVGSVGElement>('.obsidian-mark-echo')
       if (!face) return
       const attraction = calculatePointerAttraction({
         pointerX: event.clientX,
         pointerY: event.clientY,
         bounds: face.getBoundingClientRect(),
+        maxDisplacement: window.innerWidth < 900 ? 12 : 18,
       })
       const physics = physicsRef.current
       physics.targetX = attraction.x
       physics.targetY = attraction.y
-      physics.targetSmile = attraction.proximity
+      physics.targetProximity = attraction.proximity
       startPhysics()
       return
     }

@@ -1,10 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import {
   calculatePointerAttraction,
   CANONICAL_UNDERSCORE_PATH,
   createSmilePath,
+  EMOTION_THRESHOLDS,
+  getEmotionProfile,
 } from './components/heroPhysics'
 import { projects } from './data/projects'
 
@@ -79,8 +81,12 @@ describe('HappyMachines site', () => {
   it('switches hero experiments and persists the selection', () => {
     const { unmount } = render(<App />)
     const hero = document.querySelector('.hero')
-    const obsidianButton = screen.getByRole('button', { name: /hero 02: obsidian signal/i })
-    const precisionButton = screen.getByRole('button', { name: /hero 01: measured field/i })
+    const obsidianButton = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Show hero 02: Obsidian Signal"]',
+    )!
+    const precisionButton = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Show hero 01: Measured Field"]',
+    )!
 
     expect(hero).toHaveAttribute('data-hero', 'obsidian')
     expect(obsidianButton).toHaveAttribute('aria-pressed', 'true')
@@ -105,7 +111,7 @@ describe('HappyMachines site', () => {
     render(<App />)
 
     expect(document.querySelector('.hero')).toHaveAttribute('data-hero', 'paper')
-    expect(screen.getByRole('button', { name: /hero 03: paper machine/i })).toHaveAttribute(
+    expect(document.querySelector('button[aria-label="Show hero 03: Paper Machine"]')).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -134,7 +140,7 @@ describe('Obsidian hero physics', () => {
 
     expect(far).toEqual({ x: 0, y: 0, proximity: 0 })
     expect(near.proximity).toBeGreaterThan(0)
-    expect(Math.hypot(near.x, near.y)).toBeLessThanOrEqual(34)
+    expect(Math.hypot(near.x, near.y)).toBeLessThanOrEqual(18)
   })
 
   it('returns the exact canonical mouth at rest and a curved smile nearby', () => {
@@ -143,7 +149,30 @@ describe('Obsidian hero physics', () => {
 
     const smile = createSmilePath(1)
     expect(smile).not.toBe(CANONICAL_UNDERSCORE_PATH)
-    expect(smile).toContain('C')
+    expect(smile).toContain('Q')
     expect(createSmilePath(2)).toBe(smile)
+  })
+
+  it('maps radial thresholds to the authored emotion order', () => {
+    expect(getEmotionProfile(0).state).toBe('neutral')
+    expect(getEmotionProfile(EMOTION_THRESHOLDS.curious - 0.001).state).toBe('neutral')
+    expect(getEmotionProfile(EMOTION_THRESHOLDS.curious).state).toBe('curious')
+    expect(getEmotionProfile(EMOTION_THRESHOLDS.surprised).state).toBe('surprised')
+    expect(getEmotionProfile(EMOTION_THRESHOLDS.sad).state).toBe('sad')
+    expect(getEmotionProfile(EMOTION_THRESHOLDS.smile).state).toBe('smile')
+    expect(getEmotionProfile(1).state).toBe('smile')
+  })
+
+  it('keeps emotion and compaction deterministic at each distance', () => {
+    const first = getEmotionProfile(0.74)
+    const second = getEmotionProfile(0.74)
+    const center = getEmotionProfile(1)
+
+    expect(first).toEqual(second)
+    expect(first.state).toBe('sad')
+    expect(first.tearOpacity).toBeGreaterThan(0)
+    expect(center.faceScale).toBeCloseTo(0.91)
+    expect(center.mouth.center).toBeGreaterThan(0)
+    expect(center.tearOpacity).toBe(0)
   })
 })
