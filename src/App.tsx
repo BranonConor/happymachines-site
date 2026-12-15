@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { HeroMachine } from './components/HeroMachine'
+import { HeroLab } from './components/HeroLab'
 import { ProjectCard } from './components/ProjectCard'
 import { projects } from './data/projects'
 
@@ -58,18 +58,7 @@ function App() {
       </header>
 
       <main id="main">
-        <section className="hero" id="top">
-          <HeroMachine />
-          <div className="hero-copy">
-            <p className="hero-intro">Independent AI × Design lab</p>
-            <h1>The interface is changing.</h1>
-            <p className="hero-proposition">
-              HappyMachines explores how people and agents might work, make, and think together.
-            </p>
-            <p className="hero-support">No one knows where this goes. That is the work.</p>
-            <a className="text-link" href="#work">Explore the work <span>↓</span></a>
-          </div>
-        </section>
+        <HeroLab />
 
         <section className="projects section-shell" id="work">
           <div className="projects-heading" data-reveal>

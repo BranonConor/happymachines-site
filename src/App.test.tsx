@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { projects } from './data/projects'
 
@@ -13,6 +13,11 @@ vi.stubGlobal(
 )
 
 describe('HappyMachines site', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.history.replaceState({}, '', '/')
+  })
+
   it('renders the core proposition and exact project catalog', () => {
     render(<App />)
 
@@ -64,5 +69,39 @@ describe('HappyMachines site', () => {
     render(<App />)
     expect(screen.getByRole('link', { name: /skip to content/i })).toHaveAttribute('href', '#main')
     expect(screen.getByRole('navigation', { name: /primary navigation/i })).toBeInTheDocument()
+  })
+
+  it('switches hero experiments and persists the selection', () => {
+    const { unmount } = render(<App />)
+    const hero = document.querySelector('.hero')
+    const obsidianButton = screen.getByRole('button', { name: /hero 02: obsidian signal/i })
+
+    expect(hero).toHaveAttribute('data-hero', 'precision')
+    expect(obsidianButton).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(obsidianButton)
+
+    expect(hero).toHaveAttribute('data-hero', 'obsidian')
+    expect(obsidianButton).toHaveAttribute('aria-pressed', 'true')
+    expect(window.localStorage.getItem('happymachines-hero')).toBe('obsidian')
+    expect(new URLSearchParams(window.location.search).get('hero')).toBe('obsidian')
+
+    unmount()
+    window.history.replaceState({}, '', '/')
+    render(<App />)
+    expect(document.querySelector('.hero')).toHaveAttribute('data-hero', 'obsidian')
+  })
+
+  it('uses a shared URL hero selection before stored preference', () => {
+    window.localStorage.setItem('happymachines-hero', 'obsidian')
+    window.history.replaceState({}, '', '/?hero=paper')
+
+    render(<App />)
+
+    expect(document.querySelector('.hero')).toHaveAttribute('data-hero', 'paper')
+    expect(screen.getByRole('button', { name: /hero 03: paper machine/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 })
