@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { HeroLab } from './components/HeroLab'
+import { Hero } from './components/Hero'
 import { ProjectCard } from './components/ProjectCard'
 import { projects } from './data/projects'
 
@@ -58,7 +58,7 @@ function App() {
       </header>
 
       <main id="main">
-        <HeroLab />
+        <Hero />
 
         <section className="projects section-shell" id="work">
           <div className="projects-heading" data-reveal>

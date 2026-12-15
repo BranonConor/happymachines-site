@@ -1,13 +1,14 @@
-import { fireEvent, render } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import {
-  calculatePointerAttraction,
   CANONICAL_UNDERSCORE_PATH,
   createEmotionMouthPath,
+  createMorphingMouthPath,
+  createMouthPath,
   createSmilePath,
-  EMOTION_THRESHOLDS,
-  getEmotionProfile,
+  getWheelEmotionProfile,
+  mapEmotionWheel,
   SURPRISE_MOUTH_PATH,
 } from './components/heroPhysics'
 import { projects } from './data/projects'
@@ -22,11 +23,6 @@ vi.stubGlobal(
 )
 
 describe('HappyMachines site', () => {
-  beforeEach(() => {
-    window.localStorage.clear()
-    window.history.replaceState({}, '', '/')
-  })
-
   it('renders the core proposition and exact project catalog', () => {
     render(<App />)
 
@@ -80,75 +76,23 @@ describe('HappyMachines site', () => {
     expect(document.querySelector('nav[aria-label="Primary navigation"]')).toBeInTheDocument()
   })
 
-  it('switches hero experiments and persists the selection', () => {
-    const { unmount } = render(<App />)
-    const hero = document.querySelector('.hero')
-    const obsidianButton = document.querySelector<HTMLButtonElement>(
-      'button[aria-label="Show hero 02: Obsidian Signal"]',
-    )!
-    const precisionButton = document.querySelector<HTMLButtonElement>(
-      'button[aria-label="Show hero 01: Measured Field"]',
-    )!
-
-    expect(hero).toHaveAttribute('data-hero', 'obsidian')
-    expect(obsidianButton).toHaveAttribute('aria-pressed', 'true')
-
-    fireEvent.click(precisionButton)
-
-    expect(hero).toHaveAttribute('data-hero', 'precision')
-    expect(precisionButton).toHaveAttribute('aria-pressed', 'true')
-    expect(window.localStorage.getItem('happymachines-hero')).toBe('precision')
-    expect(new URLSearchParams(window.location.search).get('hero')).toBe('precision')
-
-    unmount()
-    window.history.replaceState({}, '', '/')
-    render(<App />)
-    expect(document.querySelector('.hero')).toHaveAttribute('data-hero', 'precision')
-  })
-
-  it('uses a shared URL hero selection before stored preference', () => {
-    window.localStorage.setItem('happymachines-hero', 'precision')
-    window.history.replaceState({}, '', '/?hero=paper')
-
+  it('renders one production hero without experiment controls', () => {
     render(<App />)
 
-    expect(document.querySelector('.hero')).toHaveAttribute('data-hero', 'paper')
-    expect(document.querySelector('button[aria-label="Show hero 03: Paper Machine"]')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(document.querySelectorAll('.hero')).toHaveLength(1)
+    expect(document.querySelector('.hero button[aria-pressed]')).not.toBeInTheDocument()
+    expect(document.querySelector('.obsidian-mark-primary')).toBeInTheDocument()
+    expect(document.querySelector('.obsidian-mark-echo')).toBeInTheDocument()
   })
 })
 
 describe('Obsidian hero physics', () => {
-  beforeEach(() => {
-    window.localStorage.clear()
-    window.history.replaceState({}, '', '/?hero=obsidian')
-  })
-
   const bounds = {
     left: 600,
     top: 180,
     width: 720,
     height: 620,
   }
-
-  it('maps pointer proximity to smooth bounded attraction', () => {
-    const far = calculatePointerAttraction({
-      pointerX: 0,
-      pointerY: 0,
-      bounds,
-    })
-    const near = calculatePointerAttraction({
-      pointerX: 1180,
-      pointerY: 440,
-      bounds,
-    })
-
-    expect(far).toEqual({ x: 0, y: 0, proximity: 0 })
-    expect(near.proximity).toBeGreaterThan(0)
-    expect(Math.hypot(near.x, near.y)).toBeLessThanOrEqual(6)
-  })
 
   it('returns the exact canonical mouth at rest and a curved smile nearby', () => {
     expect(createSmilePath(0)).toBe(CANONICAL_UNDERSCORE_PATH)
@@ -160,39 +104,80 @@ describe('Obsidian hero physics', () => {
     expect(createSmilePath(2)).toBe(smile)
   })
 
-  it('maps radial thresholds to the authored emotion order', () => {
-    expect(getEmotionProfile(0).state).toBe('neutral')
-    expect(getEmotionProfile(EMOTION_THRESHOLDS.curious - 0.001).state).toBe('neutral')
-    expect(getEmotionProfile(EMOTION_THRESHOLDS.curious).state).toBe('curious')
-    expect(getEmotionProfile(EMOTION_THRESHOLDS.surprised).state).toBe('surprised')
-    expect(getEmotionProfile(EMOTION_THRESHOLDS.sad).state).toBe('sad')
-    expect(getEmotionProfile(EMOTION_THRESHOLDS.smile).state).toBe('smile')
-    expect(getEmotionProfile(1).state).toBe('smile')
+  it('maps the center, outside, and cardinal wheel sectors', () => {
+    const centerX = bounds.left + bounds.width / 2
+    const centerY = bounds.top + bounds.height / 2
+    const radius = 288
+    const map = (pointerX: number, pointerY: number) => mapEmotionWheel({
+      pointerX,
+      pointerY,
+      bounds,
+    })
+
+    expect(map(centerX, centerY).state).toBe('neutral')
+    expect(map(centerX + 700, centerY).state).toBe('neutral')
+    expect(map(centerX, centerY - radius).state).toBe('surprised')
+    expect(map(centerX + radius, centerY).state).toBe('curious')
+    expect(map(centerX, centerY + radius).state).toBe('sad')
+    expect(map(centerX - radius, centerY).state).toBe('smile')
   })
 
-  it('keeps surprise in a stable radial range with a true oval mouth', () => {
-    const opening = getEmotionProfile(EMOTION_THRESHOLDS.surprised)
-    const middle = getEmotionProfile(0.52)
-    const closing = getEmotionProfile(EMOTION_THRESHOLDS.sad - 0.001)
+  it('stabilizes diagonal boundaries with sector hysteresis', () => {
+    const centerX = bounds.left + bounds.width / 2
+    const centerY = bounds.top + bounds.height / 2
+    const radius = 288
+    const angle = -44 * Math.PI / 180
+    const pointerX = centerX + Math.cos(angle) * radius
+    const pointerY = centerY + Math.sin(angle) * radius
 
-    expect(opening.state).toBe('surprised')
-    expect(middle.state).toBe('surprised')
-    expect(closing.state).toBe('surprised')
-    expect(opening.mouthKind).toBe('oval')
-    expect(createEmotionMouthPath(middle)).toBe(SURPRISE_MOUTH_PATH)
+    expect(mapEmotionWheel({ pointerX, pointerY, bounds }).state).toBe('curious')
+    expect(mapEmotionWheel({
+      pointerX,
+      pointerY,
+      bounds,
+      previousState: 'surprised',
+    }).state).toBe('surprised')
+  })
+
+  it('handles invalid wheel geometry as neutral', () => {
+    expect(mapEmotionWheel({
+      pointerX: 10,
+      pointerY: 10,
+      bounds: { left: 0, top: 0, width: 0, height: 100 },
+    })).toEqual({
+      state: 'neutral',
+      intensity: 0,
+      distance: 0,
+      angle: 0,
+      pullX: 0,
+      pullY: 0,
+    })
+  })
+
+  it('uses a true oval mouth for surprise', () => {
+    const surprise = getWheelEmotionProfile('surprised', 1)
+
+    expect(surprise.mouthKind).toBe('oval')
+    expect(surprise.surpriseMouthOpacity).toBe(1)
+    expect(createEmotionMouthPath(surprise)).toBe(SURPRISE_MOUTH_PATH)
     expect(SURPRISE_MOUTH_PATH).toContain('A6.3 6.3')
     expect(SURPRISE_MOUTH_PATH).toContain('A2.65 2.65')
+    expect(createMorphingMouthPath(getWheelEmotionProfile('neutral', 0).mouth, 0)).toBe(
+      CANONICAL_UNDERSCORE_PATH,
+    )
+    expect(createMorphingMouthPath(surprise.mouth, 1)).toBe(SURPRISE_MOUTH_PATH)
   })
 
-  it('keeps emotion and compaction deterministic at each distance', () => {
-    const first = getEmotionProfile(0.74)
-    const second = getEmotionProfile(0.74)
-    const center = getEmotionProfile(1)
+  it('keeps wheel profiles deterministic and anchored', () => {
+    const first = getWheelEmotionProfile('sad', 0.8)
+    const second = getWheelEmotionProfile('sad', 0.8)
+    const neutral = getWheelEmotionProfile('neutral', 0)
+    const active = getWheelEmotionProfile('curious', 1)
 
     expect(first).toEqual(second)
     expect(first.state).toBe('sad')
     expect(first.tearOpacity).toBeGreaterThan(0)
-    expect(getEmotionProfile(0)).toMatchObject({
+    expect(neutral).toMatchObject({
       faceScale: 1,
       compaction: 0,
       faceTilt: 0,
@@ -200,40 +185,72 @@ describe('Obsidian hero physics', () => {
       starRotation: 0,
       greaterRotation: 0,
       mouthKind: 'ribbon',
+      joyOpacity: 0,
     })
-    expect(center.faceScale).toBeCloseTo(0.92)
-    expect(center.mouth.center).toBeGreaterThan(0)
-    expect(center.tearOpacity).toBe(0)
+    expect(active.faceScale).toBeCloseTo(0.87)
+    expect(active.mouth.left).toBeGreaterThan(active.mouth.right)
+    expect(active.tearOpacity).toBe(0)
+  })
+
+  it('saturates wheel intensity early and bounds gravitational pull', () => {
+    const centerX = bounds.left + bounds.width / 2
+    const centerY = bounds.top + bounds.height / 2
+    const moderate = mapEmotionWheel({
+      pointerX: centerX + bounds.width * 0.3,
+      pointerY: centerY,
+      bounds,
+    })
+
+    expect(moderate.state).toBe('curious')
+    expect(moderate.intensity).toBe(1)
+    expect(Math.hypot(moderate.pullX, moderate.pullY)).toBeLessThanOrEqual(5)
   })
 
   it('uses a diagonal curious mouth and eye-local dither annotations', () => {
-    const curious = getEmotionProfile(0.32)
+    const curious = getWheelEmotionProfile('curious', 1)
+    const curiousPath = createMouthPath(curious.mouth)
     expect(curious.state).toBe('curious')
     expect(curious.mouth.left).toBeGreaterThan(curious.mouth.right)
-    expect(Math.abs(curious.mouth.center)).toBeLessThan(0.2)
+    expect(Math.abs(curious.mouth.center)).toBeLessThanOrEqual(0.2)
+    expect(curious.mouth.center).toBeCloseTo(
+      (curious.mouth.left + curious.mouth.right) / 2,
+    )
+    expect(curiousPath).toContain('L')
+    expect(curiousPath).not.toContain('Q')
 
     render(<App />)
     const greaterBrow = Array.from(
-      document.querySelectorAll<SVGCircleElement>('.obsidian-eye-greater .obsidian-brow-curious circle'),
+      document.querySelectorAll<SVGTextElement>('.obsidian-eye-greater .obsidian-brow-curious text'),
     )
     const starBrow = Array.from(
-      document.querySelectorAll<SVGCircleElement>('.obsidian-eye-star .obsidian-brow-curious circle'),
+      document.querySelectorAll<SVGTextElement>('.obsidian-eye-star .obsidian-brow-curious text'),
     )
-    const greaterTear = document.querySelector<SVGCircleElement>(
-      '.obsidian-eye-greater .obsidian-tear-trail circle',
+    const greaterTear = document.querySelector<SVGTextElement>(
+      '.obsidian-eye-greater .obsidian-tear-trail text',
     )
-    const starTear = document.querySelector<SVGCircleElement>(
-      '.obsidian-eye-star .obsidian-tear-trail circle',
+    const starTear = document.querySelector<SVGTextElement>(
+      '.obsidian-eye-star .obsidian-tear-trail text',
     )
+    const getPositions = (cells: SVGTextElement[]) => cells.flatMap(
+      (cell) => (cell.getAttribute('x') ?? '').split(/\s+/).map(Number),
+    )
+    const greaterBrowX = getPositions(greaterBrow)
+    const starBrowX = getPositions(starBrow)
 
-    expect(greaterBrow.length).toBeGreaterThan(45)
-    expect(starBrow.length).toBeGreaterThan(45)
-    expect(Math.min(...greaterBrow.map((dot) => Number(dot.getAttribute('cx'))))).toBeGreaterThanOrEqual(60)
-    expect(Math.max(...greaterBrow.map((dot) => Number(dot.getAttribute('cx'))))).toBeLessThan(80)
-    expect(Math.min(...starBrow.map((dot) => Number(dot.getAttribute('cx'))))).toBeGreaterThan(115)
-    expect(Math.max(...starBrow.map((dot) => Number(dot.getAttribute('cx'))))).toBeLessThan(140)
-    expect(Number(greaterTear?.getAttribute('cx'))).toBeGreaterThan(65)
-    expect(Number(starTear?.getAttribute('cx'))).toBeGreaterThan(127)
+    expect(greaterBrow.reduce((total, cell) => total + (cell.textContent?.length ?? 0), 0)).toBeGreaterThan(45)
+    expect(starBrow.reduce((total, cell) => total + (cell.textContent?.length ?? 0), 0)).toBeGreaterThan(45)
+    expect(Math.min(...greaterBrowX)).toBeGreaterThanOrEqual(60)
+    expect(Math.max(...greaterBrowX)).toBeLessThan(80)
+    expect(Math.min(...starBrowX)).toBeGreaterThan(115)
+    expect(Math.max(...starBrowX)).toBeLessThan(140)
+    expect(Number(greaterTear?.getAttribute('x')?.split(' ')[0])).toBeGreaterThan(65)
+    expect(Number(starTear?.getAttribute('x')?.split(' ')[0])).toBeGreaterThan(127)
+    const allowedGlyphs = new Set('.:+*/\\><_=#01')
+    expect(
+      greaterBrow.every(
+        (cell) => [...(cell.textContent ?? '')].every((glyph) => allowedGlyphs.has(glyph)),
+      ),
+    ).toBe(true)
   })
 
   it('renders primary and echo marks from identical neutral geometry', () => {

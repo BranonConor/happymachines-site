@@ -1,30 +1,29 @@
 export const CANONICAL_UNDERSCORE_PATH = 'M87.0537 116.548V111.008H110.753V116.548H87.0537Z'
-export const EMOTION_THRESHOLDS = {
-  curious: 0.18,
-  surprised: 0.4,
-  sad: 0.64,
-  smile: 0.86,
-} as const
 
-type AttractionBounds = {
+export type WheelBounds = {
   left: number
   top: number
   width: number
   height: number
 }
 
-type AttractionInput = {
+type EmotionWheelInput = {
   pointerX: number
   pointerY: number
-  bounds: AttractionBounds
-  maxDisplacement?: number
-  radiusScale?: number
+  bounds: WheelBounds
+  previousState?: EmotionState
+  deadZoneScale?: number
+  outerRadiusScale?: number
+  maxPull?: number
 }
 
-export type AttractionResult = {
-  x: number
-  y: number
-  proximity: number
+export type EmotionWheelResult = {
+  state: EmotionState
+  intensity: number
+  distance: number
+  angle: number
+  pullX: number
+  pullY: number
 }
 
 export type EmotionState = 'neutral' | 'curious' | 'surprised' | 'sad' | 'smile'
@@ -46,12 +45,14 @@ export type EmotionProfile = {
   browOpacity: number
   surpriseOpacity: number
   tearOpacity: number
+  joyOpacity: number
   faceTilt: number
   starScale: number
   starRotation: number
   greaterRotation: number
   glow: number
   mouthKind: MouthKind
+  surpriseMouthOpacity: number
   mouth: MouthShape
 }
 
@@ -74,139 +75,177 @@ const smoothstep = (value: number) => value * value * (3 - 2 * value)
 const mix = (start: number, end: number, amount: number) =>
   start + (end - start) * amount
 
-const ring = (
-  value: number,
-  fadeInStart: number,
-  fullStart: number,
-  fullEnd: number,
-  fadeOutEnd: number,
-) => {
-  if (value <= fadeInStart || value >= fadeOutEnd) return 0
-  if (value < fullStart) {
-    return smoothstep((value - fadeInStart) / (fullStart - fadeInStart))
-  }
-  if (value <= fullEnd) return 1
-  return 1 - smoothstep((value - fullEnd) / (fadeOutEnd - fullEnd))
+const neutralMouth: MouthShape = {
+  left: 0,
+  center: 0,
+  right: 0,
+  width: 1,
+  thickness: 1,
 }
 
-export function calculatePointerAttraction({
+const emotionMouths: Record<Exclude<EmotionState, 'neutral' | 'surprised'>, MouthShape> = {
+  curious: {
+    left: 0.75,
+    center: -0.15,
+    right: -1.05,
+    width: 0.96,
+    thickness: 0.86,
+  },
+  sad: {
+    left: 0.35,
+    center: -2.2,
+    right: 0.35,
+    width: 0.9,
+    thickness: 0.88,
+  },
+  smile: {
+    left: 0,
+    center: 3.5,
+    right: 0,
+    width: 1,
+    thickness: 1,
+  },
+}
+
+const mixMouth = (target: MouthShape, amount: number): MouthShape => ({
+  left: mix(neutralMouth.left, target.left, amount),
+  center: mix(neutralMouth.center, target.center, amount),
+  right: mix(neutralMouth.right, target.right, amount),
+  width: mix(neutralMouth.width, target.width, amount),
+  thickness: mix(neutralMouth.thickness, target.thickness, amount),
+})
+
+const normalizeAngle = (angle: number) => {
+  const fullTurn = Math.PI * 2
+  return ((angle % fullTurn) + fullTurn) % fullTurn
+}
+
+const angularDistance = (first: number, second: number) => {
+  const difference = Math.abs(normalizeAngle(first) - normalizeAngle(second))
+  return Math.min(difference, Math.PI * 2 - difference)
+}
+
+const sectorAngles: Record<Exclude<EmotionState, 'neutral'>, number> = {
+  curious: 0,
+  sad: Math.PI / 2,
+  smile: Math.PI,
+  surprised: Math.PI * 1.5,
+}
+
+export function mapEmotionWheel({
   pointerX,
   pointerY,
   bounds,
-  maxDisplacement = 6,
-  radiusScale = 0.72,
-}: AttractionInput): AttractionResult {
+  previousState = 'neutral',
+  deadZoneScale = 0.07,
+  outerRadiusScale = 0.9,
+  maxPull = 5,
+}: EmotionWheelInput): EmotionWheelResult {
+  if (
+    !Number.isFinite(bounds.width)
+    || !Number.isFinite(bounds.height)
+    || bounds.width <= 0
+    || bounds.height <= 0
+  ) {
+    return {
+      state: 'neutral',
+      intensity: 0,
+      distance: 0,
+      angle: 0,
+      pullX: 0,
+      pullY: 0,
+    }
+  }
+
   const centerX = bounds.left + bounds.width / 2
   const centerY = bounds.top + bounds.height / 2
   const deltaX = pointerX - centerX
   const deltaY = pointerY - centerY
   const distance = Math.hypot(deltaX, deltaY)
-  const radius = Math.max(bounds.width, bounds.height) * radiusScale
-  const linearProximity = clamp(1 - distance / radius, 0, 1)
-  const proximity = smoothstep(linearProximity)
+  const angle = normalizeAngle(Math.atan2(deltaY, deltaX))
+  const size = Math.max(bounds.width, bounds.height)
+  const deadZoneRadius = size * clamp(deadZoneScale, 0, 0.45)
+  const outerRadius = size * clamp(outerRadiusScale, deadZoneScale, 1)
 
-  if (distance === 0 || proximity === 0) {
-    return { x: 0, y: 0, proximity }
+  if (distance <= deadZoneRadius || distance >= outerRadius) {
+    return {
+      state: 'neutral',
+      intensity: 0,
+      distance,
+      angle,
+      pullX: 0,
+      pullY: 0,
+    }
   }
 
-  const displacement = maxDisplacement * proximity
-  return {
-    x: (deltaX / distance) * displacement,
-    y: (deltaY / distance) * displacement,
-    proximity,
+  const candidates = Object.entries(sectorAngles) as Array<
+    [Exclude<EmotionState, 'neutral'>, number]
+  >
+  let state = candidates.reduce((closest, candidate) => (
+    angularDistance(angle, candidate[1]) < angularDistance(angle, closest[1])
+      ? candidate
+      : closest
+  ))[0]
+
+  if (
+    previousState !== 'neutral'
+    && angularDistance(angle, sectorAngles[previousState]) <= Math.PI / 4 + Math.PI / 45
+  ) {
+    state = previousState
   }
-}
 
-const emotionKeyframes: Array<{
-  proximity: number
-  mouth: MouthShape
-}> = [
-  {
-    proximity: 0,
-    mouth: { left: 0, center: 0, right: 0, width: 1, thickness: 1 },
-  },
-  {
-    proximity: 0.18,
-    mouth: { left: 0, center: 0, right: 0, width: 1, thickness: 1 },
-  },
-  {
-    proximity: 0.32,
-    mouth: { left: 0.55, center: -0.12, right: -0.85, width: 0.96, thickness: 0.9 },
-  },
-  {
-    proximity: 0.44,
-    mouth: { left: 0.55, center: -0.12, right: -0.85, width: 0.96, thickness: 0.9 },
-  },
-  {
-    proximity: 0.54,
-    mouth: { left: 0, center: 0, right: 0, width: 0.76, thickness: 0.72 },
-  },
-  {
-    proximity: 0.64,
-    mouth: { left: 0, center: 0, right: 0, width: 0.76, thickness: 0.72 },
-  },
-  {
-    proximity: 0.74,
-    mouth: { left: 0.35, center: -2.2, right: 0.35, width: 0.9, thickness: 0.88 },
-  },
-  {
-    proximity: 0.84,
-    mouth: { left: 0.35, center: -2.2, right: 0.35, width: 0.9, thickness: 0.88 },
-  },
-  {
-    proximity: 1,
-    mouth: { left: 0, center: 3.5, right: 0, width: 1, thickness: 1 },
-  },
-]
-
-const interpolateMouth = (proximity: number): MouthShape => {
-  const upperIndex = emotionKeyframes.findIndex((keyframe) => keyframe.proximity >= proximity)
-  if (upperIndex <= 0) return emotionKeyframes[0].mouth
-  const lower = emotionKeyframes[upperIndex - 1]
-  const upper = emotionKeyframes[upperIndex]
-  const span = upper.proximity - lower.proximity
-  const amount = span === 0 ? 1 : smoothstep((proximity - lower.proximity) / span)
-
-  return {
-    left: mix(lower.mouth.left, upper.mouth.left, amount),
-    center: mix(lower.mouth.center, upper.mouth.center, amount),
-    right: mix(lower.mouth.right, upper.mouth.right, amount),
-    width: mix(lower.mouth.width, upper.mouth.width, amount),
-    thickness: mix(lower.mouth.thickness, upper.mouth.thickness, amount),
-  }
-}
-
-export function getEmotionProfile(value: number): EmotionProfile {
-  const proximity = clamp(value, 0, 1)
-  let state: EmotionState = 'neutral'
-  if (proximity >= EMOTION_THRESHOLDS.smile) state = 'smile'
-  else if (proximity >= EMOTION_THRESHOLDS.sad) state = 'sad'
-  else if (proximity >= EMOTION_THRESHOLDS.surprised) state = 'surprised'
-  else if (proximity >= EMOTION_THRESHOLDS.curious) state = 'curious'
-
-  const compaction = smoothstep(proximity)
-  const curiousRing = ring(proximity, 0.14, 0.22, 0.36, 0.44)
-  const sadRing = ring(proximity, 0.6, 0.68, 0.8, 0.88)
-  const surprisedRing = ring(proximity, 0.34, 0.42, 0.6, 0.68)
-  const smileAmount = proximity <= 0.84
-    ? 0
-    : smoothstep((proximity - 0.84) / 0.16)
+  const saturationRadius = deadZoneRadius + (outerRadius - deadZoneRadius) * 0.25
+  const intensity = smoothstep(clamp(
+    (distance - deadZoneRadius) / (saturationRadius - deadZoneRadius),
+    0,
+    1,
+  ))
+  const pull = clamp(maxPull, 0, 6) * intensity
 
   return {
     state,
-    proximity,
-    faceScale: 1 - compaction * 0.08,
-    compaction,
-    browOpacity: curiousRing,
-    surpriseOpacity: surprisedRing,
-    tearOpacity: sadRing,
-    faceTilt: curiousRing * -0.65 + surprisedRing * 0.2,
-    starScale: 1 + surprisedRing * 0.035 - sadRing * 0.015 + smileAmount * 0.012,
-    starRotation: curiousRing * -1.2 + sadRing * 1.1 - smileAmount * 0.5,
-    greaterRotation: curiousRing * -0.3 + surprisedRing * 0.2,
-    glow: 0.16 + proximity * 0.2,
+    intensity,
+    distance,
+    angle,
+    pullX: Math.cos(angle) * pull,
+    pullY: Math.sin(angle) * pull,
+  }
+}
+
+export function getWheelEmotionProfile(
+  state: EmotionState,
+  value: number,
+): EmotionProfile {
+  const intensity = smoothstep(clamp(value, 0, 1))
+  const isCurious = state === 'curious' ? intensity : 0
+  const isSurprised = state === 'surprised' ? intensity : 0
+  const isSad = state === 'sad' ? intensity : 0
+  const isSmile = state === 'smile' ? intensity : 0
+  const mouthTarget = state === 'curious'
+    ? emotionMouths.curious
+    : state === 'sad'
+      ? emotionMouths.sad
+      : state === 'smile'
+        ? emotionMouths.smile
+        : neutralMouth
+
+  return {
+    state,
+    proximity: intensity,
+    faceScale: 1 - intensity * 0.13,
+    compaction: intensity,
+    browOpacity: isCurious,
+    surpriseOpacity: isSurprised,
+    tearOpacity: isSad,
+    joyOpacity: isSmile,
+    faceTilt: isCurious * -1.15 + isSurprised * 0.15,
+    starScale: 1 + isSurprised * 0.055 - isSad * 0.02 + isSmile * 0.018,
+    starRotation: isCurious * -3.2 + isSad * 1.4 - isSmile * 0.6,
+    greaterRotation: isCurious * -0.9 + isSurprised * 0.3,
+    glow: 0.16 + intensity * (state === 'smile' ? 0.24 : 0.12),
     mouthKind: state === 'surprised' ? 'oval' : 'ribbon',
-    mouth: interpolateMouth(proximity),
+    surpriseMouthOpacity: isSurprised,
+    mouth: mixMouth(mouthTarget, intensity),
   }
 }
 
@@ -214,6 +253,88 @@ export function createEmotionMouthPath(profile: Pick<EmotionProfile, 'mouthKind'
   return profile.mouthKind === 'oval'
     ? SURPRISE_MOUTH_PATH
     : createMouthPath(profile.mouth)
+}
+
+const mouthPoint = (
+  shape: MouthShape,
+  normalizedX: number,
+  edge: 'top' | 'bottom',
+) => {
+  const canonicalTop = 111.008
+  const canonicalHeight = 116.548 - canonicalTop
+  const endpoint = mix(shape.left, shape.right, (normalizedX + 1) / 2)
+  const middleOffset = shape.center - (shape.left + shape.right) / 2
+  const curve = endpoint + middleOffset * (1 - normalizedX ** 2)
+  return canonicalTop + curve + (edge === 'bottom' ? canonicalHeight * shape.thickness : 0)
+}
+
+export function createMorphingMouthPath(
+  shape: MouthShape,
+  surpriseAmount: number,
+): string {
+  const amount = clamp(surpriseAmount, 0, 1)
+  const isCanonical = (
+    amount === 0
+    && shape.left === 0
+    && shape.center === 0
+    && shape.right === 0
+    && shape.width === 1
+    && shape.thickness === 1
+  )
+  if (isCanonical) return CANONICAL_UNDERSCORE_PATH
+  if (amount >= 0.999) return SURPRISE_MOUTH_PATH
+  if (amount <= 0.001) return createMouthPath(shape)
+
+  const centerX = 98.90335
+  const centerY = 113.72
+  const canonicalHalfWidth = (110.753 - 87.0537) / 2
+  const outerRadiusX = 6.3
+  const outerRadiusY = 6.3
+  const innerRadiusX = 2.65
+  const innerRadiusY = 2.65
+  const segments = 16
+  const outer: Array<[number, number]> = []
+  const inner: Array<[number, number]> = []
+
+  for (let index = 0; index <= segments; index += 1) {
+    const progress = index / segments
+    const normalizedX = progress * 2 - 1
+    const ribbonX = centerX + normalizedX * canonicalHalfWidth * shape.width
+    const ribbonY = mouthPoint(shape, normalizedX, 'top')
+    const angle = Math.PI - progress * Math.PI
+    outer.push([
+      mix(ribbonX, centerX + Math.cos(angle) * outerRadiusX, amount),
+      mix(ribbonY, centerY - Math.sin(angle) * outerRadiusY, amount),
+    ])
+  }
+
+  for (let index = 0; index <= segments; index += 1) {
+    const progress = index / segments
+    const normalizedX = 1 - progress * 2
+    const ribbonX = centerX + normalizedX * canonicalHalfWidth * shape.width
+    const ribbonY = mouthPoint(shape, normalizedX, 'bottom')
+    const angle = -progress * Math.PI
+    outer.push([
+      mix(ribbonX, centerX + Math.cos(angle) * outerRadiusX, amount),
+      mix(ribbonY, centerY - Math.sin(angle) * outerRadiusY, amount),
+    ])
+  }
+
+  for (let index = 0; index < outer.length; index += 1) {
+    const angle = Math.PI - index / (outer.length - 1) * Math.PI * 2
+    inner.push([
+      mix(centerX, centerX + Math.cos(angle) * innerRadiusX, amount),
+      mix(centerY, centerY - Math.sin(angle) * innerRadiusY, amount),
+    ])
+  }
+
+  const contour = (points: Array<[number, number]>) => [
+    `M${points[0][0]} ${points[0][1]}`,
+    ...points.slice(1).map(([x, y]) => `L${x} ${y}`),
+    'Z',
+  ].join('')
+
+  return `${contour(outer)}${contour(inner)}`
 }
 
 export function createMouthPath(shape: MouthShape): string {
@@ -236,6 +357,19 @@ export function createMouthPath(shape: MouthShape): string {
   const bottom = top + (116.548 - top) * shape.thickness
   const middle = (left + right) / 2
   const controlInset = (right - left) * 0.24
+  const isStraight = Math.abs(
+    shape.center - (shape.left + shape.right) / 2,
+  ) < 0.0001
+
+  if (isStraight) {
+    return [
+      `M${left} ${top + shape.left}`,
+      `L${right} ${top + shape.right}`,
+      `L${right} ${bottom + shape.right}`,
+      `L${left} ${bottom + shape.left}`,
+      'Z',
+    ].join('')
+  }
 
   return [
     `M${left} ${top + shape.left}`,
@@ -249,5 +383,5 @@ export function createMouthPath(shape: MouthShape): string {
 }
 
 export function createSmilePath(amount: number): string {
-  return createEmotionMouthPath(getEmotionProfile(amount))
+  return createMouthPath(getWheelEmotionProfile('smile', amount).mouth)
 }
