@@ -1,31 +1,20 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
+import { HeroMachine } from './components/HeroMachine'
 import { ProjectCard } from './components/ProjectCard'
-import { projects, signals } from './data/projects'
+import { projects } from './data/projects'
 
-const MachineScene = lazy(() =>
-  import('./components/MachineScene').then((module) => ({ default: module.MachineScene })),
-)
-
-const capabilities = [
+const principles = [
   {
-    title: 'AI-native products',
-    copy: 'Products built around models, agents, and the people directing them.',
+    title: 'Shared work is still being defined.',
+    copy: 'People and agents will work together. The balance, boundaries, and interfaces remain open questions.',
   },
   {
-    title: 'Interaction systems',
-    copy: 'Interfaces that make intelligent systems clear and usable.',
+    title: 'Today’s patterns are early.',
+    copy: 'Abstraction keeps moving. The interaction models we use now are steps in a much longer journey.',
   },
   {
-    title: 'Agent workflows',
-    copy: 'Ways to assign, supervise, and review machine work.',
-  },
-  {
-    title: 'Languages and protocols',
-    copy: 'Shared rules for clear intent and responsible action.',
-  },
-  {
-    title: 'Identity and creative tooling',
-    copy: 'Visual systems and prototypes for unfamiliar technology.',
+    title: 'The change can be shaped.',
+    copy: 'We explore interfaces, tools, conventions, systems, and products that can help people steward it deliberately.',
   },
 ]
 
@@ -54,14 +43,13 @@ function App() {
       <header className="site-header">
         <a href="#top" className="brand-link" aria-label="HappyMachines home">
           <img
-            src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-dark.svg`}
+            src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-light.svg`}
             alt="HappyMachines"
           />
         </a>
         <nav aria-label="Primary navigation">
-          <a href="#about">About</a>
           <a href="#work">Experiments</a>
-          <a href="#practice">Practice</a>
+          <a href="#about">Why</a>
           <a href="#contact">Contact</a>
         </nav>
         <a className="header-link" href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
@@ -71,63 +59,23 @@ function App() {
 
       <main id="main">
         <section className="hero" id="top">
+          <HeroMachine />
           <div className="hero-copy">
-            <p className="hero-intro">HappyMachines is an independent AI × Design lab.</p>
+            <p className="hero-intro">Independent AI × Design lab</p>
             <h1>The interface is changing.</h1>
             <p className="hero-proposition">
-              People and agents are changing how products work. We build ideas, interfaces, tools, and rules that keep
-              that change useful and human-led.
+              HappyMachines explores how people and agents might work, make, and think together.
             </p>
+            <p className="hero-support">No one knows where this goes. That is the work.</p>
             <a className="text-link" href="#work">Explore the work <span>↓</span></a>
-          </div>
-          <div className="hero-visual">
-            <Suspense
-              fallback={(
-                <div className="machine-scene machine-scene-loading" aria-hidden="true">
-                  <div className="machine-scene-fallback">
-                    <span>&gt;</span><span>_</span><span>*</span>
-                  </div>
-                </div>
-              )}
-            >
-              <MachineScene />
-            </Suspense>
-          </div>
-        </section>
-
-        <section className="manifesto section-shell" id="about">
-          <div className="section-heading" data-reveal>
-            <h2>Design the change.</h2>
-          </div>
-          <div className="manifesto-grid">
-            <div className="manifesto-lead" data-reveal>
-              <p>
-                Product design now includes models, memory, tools, and action—not just screens.
-              </p>
-            </div>
-            <div className="manifesto-body" data-reveal>
-              <p>
-                We turn new interaction ideas into working experiments. Then we use them, question them, and improve
-                them.
-              </p>
-              <p>
-                Human judgment stays in charge. Agents add speed, range, and new ways to work.
-              </p>
-            </div>
-            <div className="manifesto-mark" aria-hidden="true" data-reveal>
-              <img
-                src={`${import.meta.env.BASE_URL}brand/brand-icon-transparent-dark.svg`}
-                alt=""
-              />
-            </div>
           </div>
         </section>
 
         <section className="projects section-shell" id="work">
           <div className="projects-heading" data-reveal>
-            <h2>What we’re making.</h2>
+            <h2>Current experiments.</h2>
             <p>
-              Working experiments for clearer, more capable human-agent work.
+              Real projects testing different parts of the human-agent relationship.
             </p>
           </div>
           <div className="project-grid">
@@ -137,38 +85,25 @@ function App() {
           </div>
         </section>
 
-        <section className="practice section-shell" id="practice">
-          <div className="section-heading practice-heading" data-reveal>
-            <h2>How we work.</h2>
-            <p>
-              Strategy, interaction, identity, and code—together.
+        <section className="mission section-shell" id="about">
+          <div className="mission-heading" data-reveal>
+            <p>Why the lab exists</p>
+            <h2>Why we’re here.</h2>
+            <p className="mission-intro">
+              Human × agent design is evolving. Nobody knows where it goes.
             </p>
           </div>
-          <div className="capability-grid">
-            {capabilities.map((capability, index) => (
-              <article className="capability" key={capability.title} data-reveal>
+          <div className="principle-list">
+            {principles.map((principle, index) => (
+              <article className="principle" key={principle.title} data-reveal>
                 <span>{String(index + 1).padStart(2, '0')}</span>
-                <h3>{capability.title}</h3>
-                <p>{capability.copy}</p>
+                <h3>{principle.title}</h3>
+                <p>{principle.copy}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section className="signals section-shell" aria-labelledby="signals-title">
-          <div className="signal-heading" data-reveal>
-            <h2 id="signals-title">Signals.</h2>
-          </div>
-          <div className="signal-list">
-            {signals.map((signal, index) => (
-              <a href={signal.url} target="_blank" rel="noreferrer" key={signal.source} data-reveal>
-                <span>{String(index + 1).padStart(2, '0')}</span>
-                <strong>{signal.title}</strong>
-                <em>{signal.source} ↗</em>
-              </a>
-            ))}
-          </div>
-        </section>
       </main>
 
       <footer id="contact">
@@ -179,12 +114,12 @@ function App() {
             aria-hidden="true"
           />
           <div>
-            <h2>Build it deliberately.</h2>
-            <p>The future between people and agents will be designed. We can choose how.</p>
+            <h2>Follow the work.</h2>
+            <p>The public experiments, source, and ongoing questions are on GitHub.</p>
           </div>
         </div>
         <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer" className="footer-cta">
-          Collaborate on GitHub <span>↗</span>
+          View GitHub <span>↗</span>
         </a>
         <div className="footer-bottom">
           <img

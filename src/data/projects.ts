@@ -95,21 +95,3 @@ export const projects: Project[] = [
     accent: 'blue',
   },
 ]
-
-export const signals = [
-  {
-    title: 'Persistent agents need legible places to work.',
-    source: 'HappyMachines',
-    url: 'https://github.com/BranonConor/happymachines',
-  },
-  {
-    title: 'Product intent can be authored before implementation.',
-    source: 'Myelin',
-    url: 'https://github.com/BranonConor/myelin',
-  },
-  {
-    title: 'Agent context should carry inclusion deliberately.',
-    source: 'INCLUSION.md',
-    url: 'https://github.com/BranonConor/inclusion.md',
-  },
-]
