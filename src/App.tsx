@@ -1,0 +1,187 @@
+import { useEffect } from 'react'
+import { Hero } from './components/Hero'
+import { ProjectCard } from './components/ProjectCard'
+import { projects } from './data/projects'
+
+const principles = [
+  {
+    title: 'Shared work is still being defined.',
+    copy: 'People and agents will work together. The balance, boundaries, and interfaces remain open questions.',
+  },
+  {
+    title: 'Today’s patterns are early.',
+    copy: 'Abstraction keeps moving. The interaction models we use now are steps in a much longer journey.',
+  },
+  {
+    title: 'The change can be shaped.',
+    copy: 'We explore interfaces, tools, conventions, systems, and products that can help people steward it deliberately.',
+  },
+]
+
+function App() {
+  useEffect(() => {
+    const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-visible', 'true')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.1 },
+    )
+
+    elements.forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const syncVisibility = () => {
+      document.documentElement.dataset.visibility = document.visibilityState
+    }
+    const footerFace = document.querySelector<SVGElement>('.footer-face')
+    const footerObserver = footerFace
+      ? new IntersectionObserver(
+          ([entry]) => {
+            footerFace.dataset.idleActive = String(entry.isIntersecting)
+          },
+          { threshold: 0.2 },
+        )
+      : null
+
+    syncVisibility()
+    if (footerFace && footerObserver) footerObserver.observe(footerFace)
+    document.addEventListener('visibilitychange', syncVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility)
+      footerObserver?.disconnect()
+      delete document.documentElement.dataset.visibility
+    }
+  }, [])
+
+  return (
+    <>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className="site-header">
+        <a href="#top" className="brand-link" aria-label="HappyMachines home">
+          <img
+            src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-dark.svg`}
+            alt="HappyMachines"
+          />
+        </a>
+        <nav aria-label="Primary navigation">
+          <a href="#work">Work</a>
+          <a href="#about">Why</a>
+          <a href="#contact">Follow</a>
+          <a
+            className="header-link"
+            href="https://github.com/BranonConor"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub ↗
+          </a>
+        </nav>
+      </header>
+
+      <main id="main">
+        <Hero />
+
+        <section className="projects section-shell" id="work">
+          <div className="projects-heading" data-reveal>
+            <h2>Current experiments.</h2>
+            <p>
+              Real projects exploring new technology for human x agent collaboration
+            </p>
+          </div>
+          <div className="project-grid">
+            {projects.map((project) => (
+              <ProjectCard project={project} key={project.name} />
+            ))}
+          </div>
+        </section>
+
+        <section className="mission section-shell" id="about">
+          <div className="mission-heading" data-reveal>
+            <p>Why the lab exists</p>
+            <h2>Why we’re here.</h2>
+            <p className="mission-intro">
+              Human × agent design is evolving. Nobody knows where it goes.
+            </p>
+          </div>
+          <div className="principle-list">
+            {principles.map((principle, index) => (
+              <article className="principle" key={principle.title} data-reveal>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <h3>{principle.title}</h3>
+                <p>{principle.copy}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+      </main>
+
+      <footer id="contact">
+        <div className="footer-statement">
+          <svg
+            className="footer-face"
+            viewBox="50 50 100 100"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              className="footer-eye-greater"
+              d="M60 108.238V102.313L76.3893 95.9652V95.2727L60 88.9248V83L80.0827 91.0023V100.236L60 108.238Z"
+            />
+            <path d="M87.0537 116.548V111.008H110.753V116.548H87.0537Z" />
+            <path
+              className="footer-eye-star"
+              d="M132.036 107.007L127.073 98.5044L127.765 95.8498L130.497 96.0037L137.076 103.352L132.036 107.007ZM123.495 107.007L118.455 103.352L125.034 96.0037L127.765 95.8498L128.458 98.5044L123.495 107.007ZM125.495 97.3503L115.8 95.2343L117.762 89.3095L126.765 93.3106L127.765 95.8498L125.495 97.3503ZM127.765 95.8498L125.649 94.1186L124.649 84.3081H130.881L129.881 94.1186L127.765 95.8498ZM130.035 97.3503L127.765 95.8498L128.765 93.3106L137.768 89.3095L139.73 95.2343L130.035 97.3503Z"
+            />
+          </svg>
+          <h2>Follow the work.</h2>
+          <div className="footer-copy">
+            <p className="footer-intro">
+              The lab's public experiments are built and led by{' '}
+              <a href="https://branon.dev" target="_blank" rel="noreferrer">
+                Branon.dev
+              </a>. Follow along on{' '}
+              <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
+                GitHub
+              </a>.
+            </p>
+            <a
+              href="https://github.com/BranonConor"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-cta"
+            >
+              View GitHub <span>↗</span>
+            </a>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <img
+            src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-dark.svg`}
+            alt="HappyMachines"
+          />
+          <p>Independent AI × Design lab</p>
+          <a
+            href="https://branon.dev"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="A branon.dev creation (opens in a new tab)"
+          >
+            A branon.dev creation
+          </a>
+          <a href="#top">Back to top ↑</a>
+        </div>
+      </footer>
+    </>
+  )
+}
+
+export default App

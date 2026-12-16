@@ -1,2 +1,37 @@
-# happymachines-site
-HappyMachines — an independent AI x design lab
+# HappyMachines
+
+The public site for **HappyMachines**, an independent AI × Design lab. The experience is an editorial machine playground built with React, TypeScript, and Vite.
+
+The design system uses all-caps Martian Mono for the identity and major editorial display moments, with Inter for body copy. Its monochrome Obsidian hero keeps the live `>_*` mark exactly registered over the canonical outline at rest. An invisible directional emotion wheel maps the original face center to neutral, then uses the surrounding cardinal sectors for surprise (up), curiosity (right), sadness (down), and connection/smile (left). Eye-local ASCII halftone brows, scratch bursts, sparkles, and stepped tear trails share one terminal-native raster language. Fine pointers drive the wheel directly; coarse pointers and layouts at 820px or below use a calm deterministic emotion sequence that pauses offscreen and resolves to static neutral under reduced motion.
+
+The page uses a shared 12-column editorial grid across experiments, mission, principles, and footer. Each project card has one optically sized emblem wrapper: a rear ASCII arc, the canonical mark, and a front ASCII arc share the same center and restrained 1.10–1.12 hover transform. The glyph material flickers in place rather than revolving, while touch and smaller layouts retain a clean static card. The closing section continues the editorial grid with the HappyMachines face in the label column, a left-aligned Follow the Work title, linked creator copy, and a long-resting independent star-turn/chevron-blink idle.
+
+## Local development
+
+Requires Node.js 22+ and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Quality checks:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+## Deployment
+
+The production build is configured for GitHub Pages at `/happymachines-site/`. Pushing to `main` runs `.github/workflows/pages.yml`, builds the static site, and deploys `dist/`.
+
+If the repository name or hosting path changes, update `base` in `vite.config.ts` and the canonical/Open Graph URLs in `index.html`.
+
+## Brand assets
+
+Original supplied vector artwork is preserved in `public/brand/` with semantic filenames for dark, light, square, horizontal, app-icon, and transparent treatments. Transparent variants retain the exact supplied paths and fills while removing only the background rectangles and cropping the viewBox.
+
+Small project signatures use the official Myelin Black Diamond mark, the canonical white Thesis icon, the official GitHub mark from Primer Octicons for AgentCorp, and a decorative purple-heart emoji for INCLUSION.md. The project name remains the accessible identity for each card.
