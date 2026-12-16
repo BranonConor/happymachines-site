@@ -34,6 +34,6 @@ If the repository name or hosting path changes, update the deployment base in `v
 
 ## Brand assets
 
-Original supplied vector artwork is preserved in `public/brand/` with semantic filenames for dark, light, square, horizontal, app-icon, and transparent treatments. Transparent variants retain the exact supplied paths and fills while removing only the background rectangles and cropping the viewBox.
+Original supplied vector artwork is preserved in `public/brand/` with semantic filenames for dark, light, square, horizontal, app-icon, and transparent treatments. Transparent variants retain the exact supplied paths and fills while removing only the background rectangles and cropping the viewBox. The browser favicon uses the same canonical face geometry, adapts to the browser color scheme, and includes ICO, Apple touch icon, and web manifest fallbacks whose URLs follow the active Vite deployment base.
 
 Small project signatures use the official Myelin Black Diamond mark, the canonical white Thesis icon, the official GitHub mark from Primer Octicons for AgentCorp, and a decorative purple-heart emoji for INCLUSION.md. The project name remains the accessible identity for each card.

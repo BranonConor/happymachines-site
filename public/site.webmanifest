@@ -1,0 +1,19 @@
+{
+  "name": "HappyMachines",
+  "short_name": "HappyMachines",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#f8f3e5",
+  "background_color": "#f8f3e5",
+  "display": "standalone"
+}
