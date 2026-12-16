@@ -10,6 +10,7 @@ import {
   CANONICAL_UNDERSCORE_PATH,
   AUTO_EMOTION_SEQUENCE,
   createMorphingMouthPath,
+  getEmotionInterpolationAmount,
   getWheelEmotionProfile,
   mapEmotionWheel,
   shouldAutoCycleEmotions,
@@ -413,6 +414,7 @@ export function Hero() {
   const isVisibleRef = useRef(true)
   const isIntersectingRef = useRef(true)
   const autoTimerRef = useRef<number | null>(null)
+  const autoIndexRef = useRef(0)
   const autoModeRef = useRef(false)
   const reducedMotionRef = useRef(false)
   const physicsRef = useRef({
@@ -477,7 +479,10 @@ export function Hero() {
       physics.targetState,
       physics.targetIntensity,
     )
-    const expressionResponse = 1 - 0.5 ** frameScale
+    const expressionResponse = getEmotionInterpolationAmount(
+      frameScale,
+      autoModeRef.current,
+    )
     physics.profile = interpolateProfile(
       physics.profile,
       targetProfile,
@@ -565,10 +570,13 @@ export function Hero() {
       window.clearTimeout(autoTimerRef.current)
       autoTimerRef.current = null
     }
-    if (reset) resetPhysics(true)
+    if (reset) {
+      autoIndexRef.current = 0
+      resetPhysics(true)
+    }
   }, [resetPhysics])
 
-  const startAutoLoop = useCallback(function cycle(index = 0) {
+  const startAutoLoop = useCallback(function cycle(index = autoIndexRef.current) {
     if (
       !autoModeRef.current
       || reducedMotionRef.current
@@ -578,10 +586,14 @@ export function Hero() {
     if (autoTimerRef.current !== null) {
       window.clearTimeout(autoTimerRef.current)
     }
+    autoIndexRef.current = index
     const step = AUTO_EMOTION_SEQUENCE[index]
     setEmotionTarget(step.state)
     autoTimerRef.current = window.setTimeout(
-      () => cycle((index + 1) % AUTO_EMOTION_SEQUENCE.length),
+      () => {
+        autoIndexRef.current = (index + 1) % AUTO_EMOTION_SEQUENCE.length
+        cycle(autoIndexRef.current)
+      },
       step.hold,
     )
   }, [setEmotionTarget])
@@ -599,9 +611,9 @@ export function Hero() {
       isVisibleRef.current = isIntersectingRef.current && !document.hidden
       hero.dataset.motion = isVisibleRef.current ? 'active' : 'paused'
       if (!isVisibleRef.current) {
-        stopAutoLoop(true)
+        stopAutoLoop(false)
       } else if (autoModeRef.current) {
-        startAutoLoop(0)
+        startAutoLoop()
       }
     }
     const observer = new IntersectionObserver(
@@ -625,7 +637,9 @@ export function Hero() {
       stopAutoLoop(false)
       if (animationFrameRef.current !== null) {
         window.cancelAnimationFrame(animationFrameRef.current)
+        animationFrameRef.current = null
       }
+      lastFrameRef.current = 0
     }
   }, [startAutoLoop, stopAutoLoop])
 
@@ -642,7 +656,8 @@ export function Hero() {
       })
 
       if (autoModeRef.current && isVisibleRef.current) {
-        startAutoLoop(0)
+        autoIndexRef.current = 0
+        startAutoLoop()
       } else {
         stopAutoLoop(true)
       }

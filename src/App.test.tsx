@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import {
@@ -8,6 +8,7 @@ import {
   createMorphingMouthPath,
   createMouthPath,
   createSmilePath,
+  getEmotionInterpolationAmount,
   getWheelEmotionProfile,
   mapEmotionWheel,
   shouldAutoCycleEmotions,
@@ -135,6 +136,48 @@ describe('HappyMachines site', () => {
     )
   })
 
+  it('opens and closes the accessible mobile menu without leaving the page locked', () => {
+    render(<App />)
+    const menuButton = document.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!
+    const mobileNavigation = document.querySelector<HTMLElement>(
+      'nav[aria-label="Mobile primary navigation"]',
+    )!
+
+    fireEvent.click(menuButton)
+    expect(menuButton).toHaveAttribute('aria-expanded', 'true')
+    expect(document.querySelector('.mobile-nav-shell')).toHaveAttribute('data-open', 'true')
+    expect(document.body.style.overflow).toBe('hidden')
+    const mobileLinks = mobileNavigation.querySelectorAll<HTMLAnchorElement>('a')
+    mobileLinks[0].focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(mobileLinks[mobileLinks.length - 1])
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+    expect(document.body.style.overflow).toBe('')
+
+    fireEvent.click(menuButton)
+    fireEvent.click(document.querySelector<HTMLButtonElement>('.mobile-nav-backdrop')!)
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+    expect(document.body.style.overflow).toBe('')
+
+    fireEvent.click(menuButton)
+    fireEvent.click(mobileNavigation.querySelector<HTMLAnchorElement>('a[href="#work"]')!)
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('keeps principle content in number, title, description DOM order', () => {
+    render(<App />)
+    document.querySelectorAll('.principle').forEach((principle) => {
+      expect(Array.from(principle.children, (element) => element.tagName)).toEqual([
+        'SPAN',
+        'H3',
+        'P',
+      ])
+    })
+  })
+
   it('renders one production hero without experiment controls', () => {
     render(<App />)
 
@@ -233,11 +276,11 @@ describe('Obsidian hero physics', () => {
 
   it('selects the calm auto loop only for mobile layouts or coarse pointers', () => {
     expect(AUTO_EMOTION_SEQUENCE.map(({ state }) => state)).toEqual([
-      'neutral',
       'surprised',
       'curious',
       'sad',
       'smile',
+      'neutral',
     ])
     expect(shouldAutoCycleEmotions({
       viewportWidth: 390,
@@ -264,6 +307,16 @@ describe('Obsidian hero physics', () => {
       coarsePointer: false,
       reducedMotion: false,
     })).toBe(false)
+  })
+
+  it('morphs autonomous emotions faster while keeping interpolation continuous', () => {
+    const desktopAmount = getEmotionInterpolationAmount(1, false)
+    const autonomousAmount = getEmotionInterpolationAmount(1, true)
+
+    expect(desktopAmount).toBeCloseTo(0.5)
+    expect(autonomousAmount).toBeCloseTo(0.68)
+    expect(autonomousAmount).toBeGreaterThan(desktopAmount)
+    expect(autonomousAmount).toBeLessThan(1)
   })
 
   it('stabilizes diagonal boundaries with sector hysteresis', () => {
