@@ -30,10 +30,10 @@ By default, the production build uses `/happymachines-site/` for GitHub Pages. P
 
 When Vercel sets the `VERCEL` environment variable, the production build instead uses `/` so assets are served from the domain root.
 
-If the repository name or hosting path changes, update the deployment base in `vite.config.ts` and the canonical/Open Graph URLs in `index.html`.
+The canonical and social preview URLs use the custom `https://happymachines.xyz/` domain, while Vite's deployment base keeps local assets working from both Vercel's root and the GitHub Pages repository subpath. The social image is the approved 1200 × 630 wordmark-and-metadata lockup.
 
 ## Brand assets
 
-Original supplied vector artwork is preserved in `public/brand/` with semantic filenames for dark, light, square, horizontal, app-icon, and transparent treatments. Transparent variants retain the exact supplied paths and fills while removing only the background rectangles and cropping the viewBox. The browser favicon uses the same canonical face geometry, adapts to the browser color scheme, and includes ICO, Apple touch icon, and web manifest fallbacks whose URLs follow the active Vite deployment base.
+Original supplied vector artwork is preserved in `public/brand/` with semantic filenames for dark, light, square, horizontal, app-icon, and transparent treatments. Transparent variants retain the exact supplied paths and fills while removing only the background rectangles and cropping the viewBox. The browser favicon is copied from the canonical `public/brand/happymachines-icon-light.svg` in the HappyMachines harness repository and includes centered ICO, Apple touch, and 192/512 manifest raster fallbacks whose URLs follow the active Vite deployment base.
 
 Small project signatures use the official Myelin Black Diamond mark, the canonical white Thesis icon, the official GitHub mark from Primer Octicons for AgentCorp, and a decorative purple-heart emoji for INCLUSION.md. The project name remains the accessible identity for each card.

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Hero } from './components/Hero'
 import { ProjectCard } from './components/ProjectCard'
 import { projects } from './data/projects'
@@ -19,6 +19,11 @@ const principles = [
 ]
 
 function App() {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
+  const mobileMenuPanelRef = useRef<HTMLDivElement>(null)
+  const restoreMobileMenuFocusRef = useRef(true)
+
   useEffect(() => {
     const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
     const observer = new IntersectionObserver(
@@ -61,6 +66,54 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!isMobileMenuOpen) return
+
+    const previousOverflow = document.body.style.overflow
+    const menuButton = mobileMenuButtonRef.current
+    const focusableSelector = 'a[href], button:not([disabled])'
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        restoreMobileMenuFocusRef.current = true
+        setIsMobileMenuOpen(false)
+        return
+      }
+
+      if (event.key !== 'Tab') return
+      const focusable = Array.from(
+        mobileMenuPanelRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [],
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', handleKeyDown)
+    window.requestAnimationFrame(() => {
+      mobileMenuPanelRef.current?.querySelector<HTMLElement>('a[href]')?.focus()
+    })
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+      if (restoreMobileMenuFocusRef.current) menuButton?.focus()
+    }
+  }, [isMobileMenuOpen])
+
+  const closeMobileMenu = (restoreFocus = true) => {
+    restoreMobileMenuFocusRef.current = restoreFocus
+    setIsMobileMenuOpen(false)
+  }
+
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
@@ -71,7 +124,7 @@ function App() {
             alt="HappyMachines"
           />
         </a>
-        <nav aria-label="Primary navigation">
+        <nav className="desktop-nav" aria-label="Primary navigation">
           <a href="#work">Work</a>
           <a href="#about">Why</a>
           <a href="#contact">Follow</a>
@@ -84,6 +137,58 @@ function App() {
             GitHub ↗
           </a>
         </nav>
+        <button
+          className="mobile-menu-toggle"
+          type="button"
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="mobile-navigation"
+          aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          onClick={() => {
+            restoreMobileMenuFocusRef.current = true
+            setIsMobileMenuOpen((isOpen) => !isOpen)
+          }}
+          ref={mobileMenuButtonRef}
+        >
+          <span aria-hidden="true" />
+          <span className="mobile-menu-toggle-label" aria-hidden="true">
+            {isMobileMenuOpen ? 'Close' : 'Menu'}
+          </span>
+        </button>
+        <div
+          className="mobile-nav-shell"
+          data-open={isMobileMenuOpen}
+          aria-hidden={!isMobileMenuOpen}
+        >
+          <button
+            className="mobile-nav-backdrop"
+            type="button"
+            aria-label="Close navigation menu"
+            tabIndex={-1}
+            onClick={() => closeMobileMenu()}
+          />
+          <div
+            className="mobile-nav-panel"
+            id="mobile-navigation"
+            ref={mobileMenuPanelRef}
+            inert={!isMobileMenuOpen}
+          >
+            <p aria-hidden="true">Navigation / HM-01</p>
+            <nav aria-label="Mobile primary navigation">
+              <a href="#work" onClick={() => closeMobileMenu(false)}>Work</a>
+              <a href="#about" onClick={() => closeMobileMenu(false)}>Why</a>
+              <a href="#contact" onClick={() => closeMobileMenu(false)}>Follow</a>
+              <a
+                href="https://github.com/BranonConor"
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => closeMobileMenu(false)}
+              >
+                GitHub <span aria-hidden="true">↗</span>
+              </a>
+            </nav>
+            <p aria-hidden="true">AI × design lab</p>
+          </div>
+        </div>
       </header>
 
       <main id="main">

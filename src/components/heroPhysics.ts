@@ -33,11 +33,11 @@ export const AUTO_EMOTION_SEQUENCE: ReadonlyArray<{
   state: EmotionState
   hold: number
 }> = [
-  { state: 'neutral', hold: 2200 },
   { state: 'surprised', hold: 2600 },
   { state: 'curious', hold: 2800 },
   { state: 'sad', hold: 2800 },
   { state: 'smile', hold: 3000 },
+  { state: 'neutral', hold: 2200 },
 ]
 
 export function shouldAutoCycleEmotions({
@@ -54,6 +54,17 @@ export function shouldAutoCycleEmotions({
   }
 
   return coarsePointer || viewportWidth <= 820
+}
+
+export function getEmotionInterpolationAmount(
+  frameScale: number,
+  autonomous: boolean,
+) {
+  const safeFrameScale = Number.isFinite(frameScale)
+    ? clamp(frameScale, 0, 2)
+    : 1
+  const responseBase = autonomous ? 0.32 : 0.5
+  return 1 - responseBase ** safeFrameScale
 }
 
 export type MouthShape = {
