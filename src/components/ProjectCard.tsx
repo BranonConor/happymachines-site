@@ -29,9 +29,9 @@ const createOrbitBatch = (
 }
 
 const orbitBatches = [
-  createOrbitBatch(2, 88, 34, 42, -0.18),
-  createOrbitBatch(5, 76, 46, 34, 0.1),
-  createOrbitBatch(8, 96, 25, 30, 0.26),
+  createOrbitBatch(2, 88, 34, 34, -0.18),
+  createOrbitBatch(5, 76, 46, 28, 0.1),
+  createOrbitBatch(8, 96, 25, 24, 0.26),
 ]
 
 function ProjectIdentity({
@@ -50,6 +50,10 @@ function ProjectIdentity({
         aria-hidden={floated || undefined}
       />
     )
+  }
+
+  if (project.identity.kind === 'emoji') {
+    return <span className="project-emoji" aria-hidden="true">{project.identity.glyph}</span>
   }
 
   return (
@@ -85,13 +89,7 @@ export function ProjectCard({ project }: { project: Project }) {
         <span>{project.category}</span>
         <span aria-hidden="true">{project.url ? '↗' : '—'}</span>
       </div>
-      <div className={`project-moving-mark signature-${project.identity.kind}`} aria-hidden="true">
-        <ProjectIdentity project={project} floated />
-        {project.identity.kind === 'image' && project.identity.label
-          ? <small>{project.identity.label}</small>
-          : null}
-      </div>
-      <div className="project-orbit" aria-hidden="true">
+      <div className={`project-emblem signature-${project.identity.kind}`} aria-hidden="true">
         <svg className="project-orbit-layer project-orbit-back" viewBox="0 0 220 220">
           <defs>
             <clipPath id={`orbit-back-${project.index}`}>
@@ -112,6 +110,9 @@ export function ProjectCard({ project }: { project: Project }) {
             ))}
           </g>
         </svg>
+        <div className="project-moving-mark">
+          <ProjectIdentity project={project} floated />
+        </div>
         <svg className="project-orbit-layer project-orbit-front" viewBox="0 0 220 220">
           <defs>
             <clipPath id={`orbit-front-${project.index}`}>

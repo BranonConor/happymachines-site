@@ -98,21 +98,41 @@ describe('HappyMachines site', () => {
     )
     expect(document.body).not.toHaveTextContent(/happenstance/i)
     expect(document.body).not.toHaveTextContent(/a living system of happy machines/i)
-    expect(document.body).toHaveTextContent(/private \/ in development/i)
+    expect(document.body).not.toHaveTextContent(/private \/ in development/i)
     const thesis = projects.find((project) => project.name === 'Thesis')
+    const inclusion = projects.find((project) => project.name === 'INCLUSION.md')
     const agentCorp = projects.find((project) => project.name === 'AgentCorp')
-    expect(thesis?.url).toBeUndefined()
-    expect(thesis?.accent).toBe('violet')
+    expect(thesis).toMatchObject({
+      url: 'https://thesis.social/',
+      status: 'Live experiment',
+      destinationLabel: 'Visit live site',
+      linkLabel: 'Visit Thesis live site',
+      accent: 'violet',
+    })
+    expect(document.querySelector('a[aria-label="Visit Thesis live site"]')).toHaveTextContent(
+      'Visit live site',
+    )
+    expect(inclusion?.identity).toEqual({ kind: 'emoji', glyph: '💜' })
     expect(agentCorp?.identity).toMatchObject({
       src: 'projects/github-mark.svg',
-      label: 'Copilot extension',
     })
+    expect(document.body).not.toHaveTextContent('Copilot extension')
   })
 
   it('provides a skip link and labeled primary navigation', () => {
     render(<App />)
     expect(document.querySelector('.skip-link')).toHaveAttribute('href', '#main')
-    expect(document.querySelector('nav[aria-label="Primary navigation"]')).toBeInTheDocument()
+    const navigation = document.querySelector('nav[aria-label="Primary navigation"]')
+    expect(navigation).toBeInTheDocument()
+    expect(navigation?.querySelectorAll('a')).toHaveLength(4)
+    expect(navigation).toHaveTextContent('Work')
+    expect(navigation).toHaveTextContent('Why')
+    expect(navigation).toHaveTextContent('Follow')
+    expect(navigation).toHaveTextContent('GitHub ↗')
+    expect(document.querySelector('.brand-link img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('brand-wordmark-transparent-dark.svg'),
+    )
   })
 
   it('renders one production hero without experiment controls', () => {
@@ -122,6 +142,10 @@ describe('HappyMachines site', () => {
     expect(document.querySelector('.hero button[aria-pressed]')).not.toBeInTheDocument()
     expect(document.querySelector('.obsidian-mark-primary')).toBeInTheDocument()
     expect(document.querySelector('.obsidian-mark-echo')).toBeInTheDocument()
+    expect(document.querySelector('.obsidian-mark-primary')).toHaveAttribute(
+      'viewBox',
+      document.querySelector('.obsidian-mark-echo')?.getAttribute('viewBox'),
+    )
     expect(document.querySelector<HTMLElement>('.hero')?.style.getPropertyValue('--hero-cream')).toBe(
       HERO_CREAM,
     )
@@ -131,11 +155,18 @@ describe('HappyMachines site', () => {
     render(<App />)
 
     const cards = document.querySelectorAll('.project-card')
+    expect(document.querySelectorAll('.project-emblem')).toHaveLength(cards.length)
     expect(document.querySelectorAll('.project-moving-mark')).toHaveLength(cards.length)
     expect(document.querySelectorAll('.project-orbit-back')).toHaveLength(cards.length)
     expect(document.querySelectorAll('.project-orbit-front')).toHaveLength(cards.length)
     cards.forEach((card) => {
-      expect(card.querySelectorAll('.project-orbit-batch')).toHaveLength(6)
+      const emblem = card.querySelector('.project-emblem')
+      expect(emblem).toBeInTheDocument()
+      expect(emblem?.children).toHaveLength(3)
+      expect(emblem?.children[0]).toHaveClass('project-orbit-back')
+      expect(emblem?.children[1]).toHaveClass('project-moving-mark')
+      expect(emblem?.children[2]).toHaveClass('project-orbit-front')
+      expect(emblem?.querySelectorAll('.project-orbit-batch')).toHaveLength(6)
     })
   })
 
@@ -147,6 +178,10 @@ describe('HappyMachines site', () => {
     expect(document.querySelector('.footer-intro')).toHaveTextContent(
       "The lab's public experiments are built and led by Branon.dev. Follow along on GitHub.",
     )
+    expect(document.querySelector('.footer-statement h2')).toHaveTextContent('Follow the work.')
+    expect(document.querySelector('.footer-face')).toBeInTheDocument()
+    expect(document.querySelector('.footer-eye-greater')).toBeInTheDocument()
+    expect(document.querySelector('.footer-eye-star')).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('HappyMachines is an independent lab created by Branon.')
     expect(document.body).toHaveTextContent('A branon.dev creation')
   })

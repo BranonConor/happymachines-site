@@ -8,7 +8,8 @@ export type Project = {
   destinationLabel?: string
   linkLabel?: string
   identity:
-    | { kind: 'image'; src: string; alt: string; treatment?: 'contain' | 'cover'; label?: string }
+    | { kind: 'image'; src: string; alt: string; treatment?: 'contain' | 'cover' }
+    | { kind: 'emoji'; glyph: string }
     | { kind: 'type'; lineOne: string; lineTwo?: string }
   accent: 'lime' | 'coral' | 'blue' | 'violet' | 'yellow'
   size?: 'wide'
@@ -56,7 +57,10 @@ export const projects: Project[] = [
     category: 'Research platform',
     description:
       'Research through conversation. Publish with conviction. Models act as research partners while the human retains final editorial authority.',
-    status: 'Private / in development',
+    status: 'Live experiment',
+    url: 'https://thesis.social/',
+    destinationLabel: 'Visit live site',
+    linkLabel: 'Visit Thesis live site',
     identity: {
       kind: 'image',
       src: 'projects/thesis-icon.svg',
@@ -74,10 +78,8 @@ export const projects: Project[] = [
     status: 'Public convention',
     url: 'https://github.com/BranonConor/inclusion.md',
     identity: {
-      kind: 'image',
-      src: 'projects/inclusion-heart-concept.svg',
-      alt: 'Proposed glass heart mark for INCLUSION.md',
-      treatment: 'contain',
+      kind: 'emoji',
+      glyph: '💜',
     },
     accent: 'yellow',
   },
@@ -94,7 +96,6 @@ export const projects: Project[] = [
       src: 'projects/github-mark.svg',
       alt: 'GitHub mark',
       treatment: 'contain',
-      label: 'Copilot extension',
     },
     accent: 'blue',
   },

@@ -41,11 +41,22 @@ function App() {
     const syncVisibility = () => {
       document.documentElement.dataset.visibility = document.visibilityState
     }
+    const footerFace = document.querySelector<SVGElement>('.footer-face')
+    const footerObserver = footerFace
+      ? new IntersectionObserver(
+          ([entry]) => {
+            footerFace.dataset.idleActive = String(entry.isIntersecting)
+          },
+          { threshold: 0.2 },
+        )
+      : null
 
     syncVisibility()
+    if (footerFace && footerObserver) footerObserver.observe(footerFace)
     document.addEventListener('visibilitychange', syncVisibility)
     return () => {
       document.removeEventListener('visibilitychange', syncVisibility)
+      footerObserver?.disconnect()
       delete document.documentElement.dataset.visibility
     }
   }, [])
@@ -56,18 +67,23 @@ function App() {
       <header className="site-header">
         <a href="#top" className="brand-link" aria-label="HappyMachines home">
           <img
-            src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-light.svg`}
+            src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-dark.svg`}
             alt="HappyMachines"
           />
         </a>
         <nav aria-label="Primary navigation">
-          <a href="#work">Experiments</a>
+          <a href="#work">Work</a>
           <a href="#about">Why</a>
-          <a href="#contact">Contact</a>
+          <a href="#contact">Follow</a>
+          <a
+            className="header-link"
+            href="https://github.com/BranonConor"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub ↗
+          </a>
         </nav>
-        <a className="header-link" href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
-          GitHub ↗
-        </a>
       </header>
 
       <main id="main">
@@ -110,27 +126,43 @@ function App() {
 
       <footer id="contact">
         <div className="footer-statement">
-          <div className="footer-lockup">
-            <img
-              src={`${import.meta.env.BASE_URL}brand/brand-icon-transparent-dark.svg`}
-              alt=""
-              aria-hidden="true"
+          <svg
+            className="footer-face"
+            viewBox="50 50 100 100"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              className="footer-eye-greater"
+              d="M60 108.238V102.313L76.3893 95.9652V95.2727L60 88.9248V83L80.0827 91.0023V100.236L60 108.238Z"
             />
-            <h2>Follow the work.</h2>
+            <path d="M87.0537 116.548V111.008H110.753V116.548H87.0537Z" />
+            <path
+              className="footer-eye-star"
+              d="M132.036 107.007L127.073 98.5044L127.765 95.8498L130.497 96.0037L137.076 103.352L132.036 107.007ZM123.495 107.007L118.455 103.352L125.034 96.0037L127.765 95.8498L128.458 98.5044L123.495 107.007ZM125.495 97.3503L115.8 95.2343L117.762 89.3095L126.765 93.3106L127.765 95.8498L125.495 97.3503ZM127.765 95.8498L125.649 94.1186L124.649 84.3081H130.881L129.881 94.1186L127.765 95.8498ZM130.035 97.3503L127.765 95.8498L128.765 93.3106L137.768 89.3095L139.73 95.2343L130.035 97.3503Z"
+            />
+          </svg>
+          <h2>Follow the work.</h2>
+          <div className="footer-copy">
+            <p className="footer-intro">
+              The lab's public experiments are built and led by{' '}
+              <a href="https://branon.dev" target="_blank" rel="noreferrer">
+                Branon.dev
+              </a>. Follow along on{' '}
+              <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
+                GitHub
+              </a>.
+            </p>
+            <a
+              href="https://github.com/BranonConor"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-cta"
+            >
+              View GitHub <span>↗</span>
+            </a>
           </div>
-          <p className="footer-intro">
-            The lab's public experiments are built and led by{' '}
-            <a href="https://branon.dev" target="_blank" rel="noreferrer">
-              Branon.dev
-            </a>. Follow along on{' '}
-            <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
-              GitHub
-            </a>.
-          </p>
         </div>
-        <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer" className="footer-cta">
-          View GitHub <span>↗</span>
-        </a>
         <div className="footer-bottom">
           <img
             src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-dark.svg`}
