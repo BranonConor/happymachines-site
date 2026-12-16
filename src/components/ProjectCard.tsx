@@ -29,9 +29,9 @@ const createOrbitBatch = (
 }
 
 const orbitBatches = [
-  createOrbitBatch(2, 88, 34, 34, -0.18),
-  createOrbitBatch(5, 76, 46, 28, 0.1),
-  createOrbitBatch(8, 96, 25, 24, 0.26),
+  createOrbitBatch(2, 88, 34, 18, -0.18),
+  createOrbitBatch(5, 76, 46, 14, 0.1),
+  createOrbitBatch(8, 96, 25, 12, 0.26),
 ]
 
 function ProjectIdentity({

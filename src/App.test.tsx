@@ -168,6 +168,14 @@ describe('HappyMachines site', () => {
       expect(emblem?.children[2]).toHaveClass('project-orbit-front')
       expect(emblem?.querySelectorAll('.project-orbit-batch')).toHaveLength(6)
     })
+    expect(
+      Array.from(
+        cards[0].querySelectorAll<SVGTextElement>(
+          '.project-orbit-back .project-orbit-batch',
+        ),
+        (batch) => batch.textContent?.length,
+      ),
+    ).toEqual([18, 14, 12])
   })
 
   it('attributes the lab to branon.dev', () => {
