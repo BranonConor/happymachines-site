@@ -5,16 +5,16 @@ import { projects } from './data/projects'
 
 const principles = [
   {
-    title: 'Shared work is still being defined.',
+    title: 'Boundaries and trust are up in the air.',
     copy: 'People and agents will work together. The balance, boundaries, and interfaces remain open questions.',
   },
   {
-    title: 'Today’s patterns are early.',
-    copy: 'Abstraction keeps moving. The interaction models we use now are steps in a much longer journey.',
+    title: "We're still feeling out abstractions.",
+    copy: 'Human in the loop goalposts keep moving. The interaction patterns we use now are transient.',
   },
   {
-    title: 'The change can be shaped.',
-    copy: 'We explore interfaces, tools, conventions, systems, and products that can help people steward it deliberately.',
+    title: 'We can blaze the trail.',
+    copy: 'We can build the tools, conventions, systems, and products of tomorrow, today. Most of our bets will be wrong, but every attempt moves the frontier forward.',
   },
 ]
 
@@ -55,13 +55,29 @@ function App() {
           { threshold: 0.2 },
         )
       : null
+    const projectCards = document.querySelectorAll<HTMLElement>('.project-card')
+    const projectObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.target instanceof HTMLElement) {
+            entry.target.dataset.haloActive = String(entry.isIntersecting)
+          }
+        })
+      },
+      {
+        rootMargin: '160px 0px',
+        threshold: 0.01,
+      },
+    )
 
     syncVisibility()
     if (footerFace && footerObserver) footerObserver.observe(footerFace)
+    projectCards.forEach((card) => projectObserver.observe(card))
     document.addEventListener('visibilitychange', syncVisibility)
     return () => {
       document.removeEventListener('visibilitychange', syncVisibility)
       footerObserver?.disconnect()
+      projectObserver.disconnect()
       delete document.documentElement.dataset.visibility
     }
   }, [])
@@ -172,7 +188,12 @@ function App() {
             ref={mobileMenuPanelRef}
             inert={!isMobileMenuOpen}
           >
-            <p aria-hidden="true">Navigation / HM-01</p>
+            <img
+              className="mobile-nav-mark"
+              src={`${import.meta.env.BASE_URL}brand/brand-icon-transparent-dark.svg`}
+              alt=""
+              aria-hidden="true"
+            />
             <nav aria-label="Mobile primary navigation">
               <a href="#work" onClick={() => closeMobileMenu(false)}>Work</a>
               <a href="#about" onClick={() => closeMobileMenu(false)}>Why</a>
@@ -186,7 +207,17 @@ function App() {
                 GitHub <span aria-hidden="true">↗</span>
               </a>
             </nav>
-            <p aria-hidden="true">AI × design lab</p>
+            <div className="mobile-nav-footer">
+              <span>AI × design lab</span>
+              <a
+                href="https://branon.dev/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Visit branon.dev (opens in a new tab)"
+              >
+                branon.dev <span aria-hidden="true">↗</span>
+              </a>
+            </div>
           </div>
         </div>
       </header>
@@ -213,7 +244,7 @@ function App() {
             <p>Why the lab exists</p>
             <h2>Why we’re here.</h2>
             <p className="mission-intro">
-              Human × agent design is evolving. Nobody knows where it goes.
+              Human x agent design is evolving every day. We're fascinated by where it could go.
             </p>
           </div>
           <div className="principle-list">
@@ -250,12 +281,14 @@ function App() {
           <h2>Follow the work.</h2>
           <div className="footer-copy">
             <p className="footer-intro">
-              The lab's public experiments are built and led by{' '}
-              <a href="https://branon.dev" target="_blank" rel="noreferrer">
-                Branon.dev
-              </a>. Follow along on{' '}
+              My name is Branon, and this lab is my modest, honest participation in
+              shaping the future of design in the AI era. Follow along on{' '}
               <a href="https://github.com/BranonConor" target="_blank" rel="noreferrer">
                 GitHub
+              </a>{' '}
+              &amp; @{' '}
+              <a href="https://branon.dev/" target="_blank" rel="noreferrer">
+                branon.dev
               </a>.
             </p>
             <a

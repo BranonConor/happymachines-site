@@ -17,9 +17,14 @@ import {
 import { HERO_CREAM } from './components/Hero'
 import { projects } from './data/projects'
 
+const intersectionCallbacks: IntersectionObserverCallback[] = []
+
 vi.stubGlobal(
   'IntersectionObserver',
   class {
+    constructor(callback: IntersectionObserverCallback) {
+      intersectionCallbacks.push(callback)
+    }
     observe() {}
     unobserve() {}
     disconnect() {}
@@ -73,6 +78,23 @@ describe('HappyMachines site', () => {
     expect(document.querySelector('.projects-heading p')).toHaveTextContent(
       'Real projects exploring new technology for human x agent collaboration',
     )
+    expect(document.querySelector('.mission-intro')).toHaveTextContent(
+      "Human x agent design is evolving every day. We're fascinated by where it could go.",
+    )
+    expect(
+      Array.from(document.querySelectorAll('.principle h3'), (heading) => heading.textContent),
+    ).toEqual([
+      'Boundaries and trust are up in the air.',
+      "We're still feeling out abstractions.",
+      'We can blaze the trail.',
+    ])
+    expect(
+      Array.from(document.querySelectorAll('.principle > p'), (copy) => copy.textContent),
+    ).toEqual([
+      'People and agents will work together. The balance, boundaries, and interfaces remain open questions.',
+      'Human in the loop goalposts keep moving. The interaction patterns we use now are transient.',
+      'We can build the tools, conventions, systems, and products of tomorrow, today. Most of our bets will be wrong, but every attempt moves the frontier forward.',
+    ])
     expect(
       experimentsHeading!.compareDocumentPosition(missionHeading!)
       & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -145,12 +167,31 @@ describe('HappyMachines site', () => {
 
     fireEvent.click(menuButton)
     expect(menuButton).toHaveAttribute('aria-expanded', 'true')
+    const mobilePanel = document.querySelector<HTMLElement>('.mobile-nav-panel')!
     expect(document.querySelector('.mobile-nav-shell')).toHaveAttribute('data-open', 'true')
     expect(document.body.style.overflow).toBe('hidden')
-    const mobileLinks = mobileNavigation.querySelectorAll<HTMLAnchorElement>('a')
-    mobileLinks[0].focus()
+    expect(mobilePanel.textContent?.toLowerCase()).not.toMatch(/h[nm]-?01/)
+    const mobileMark = document.querySelector<HTMLImageElement>('.mobile-nav-mark')
+    expect(mobileMark).toHaveAttribute(
+      'src',
+      expect.stringContaining('brand-icon-transparent-dark.svg'),
+    )
+    expect(mobileMark).toHaveAttribute('alt', '')
+    const drawerLinks = document.querySelectorAll<HTMLAnchorElement>(
+      '.mobile-nav-panel a',
+    )
+    const branonLink = document.querySelector<HTMLAnchorElement>(
+      '.mobile-nav-footer a[href="https://branon.dev/"]',
+    )
+    expect(branonLink).toHaveAttribute('target', '_blank')
+    expect(branonLink).toHaveAttribute('rel', 'noreferrer')
+    expect(branonLink).toHaveAttribute(
+      'aria-label',
+      'Visit branon.dev (opens in a new tab)',
+    )
+    drawerLinks[0].focus()
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
-    expect(document.activeElement).toBe(mobileLinks[mobileLinks.length - 1])
+    expect(document.activeElement).toBe(drawerLinks[drawerLinks.length - 1])
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(menuButton).toHaveAttribute('aria-expanded', 'false')
@@ -221,14 +262,43 @@ describe('HappyMachines site', () => {
     ).toEqual([18, 14, 12])
   })
 
+  it('activates project halo motion only while a card is in or near view', () => {
+    intersectionCallbacks.length = 0
+    render(<App />)
+    const card = document.querySelector<HTMLElement>('.project-card')!
+    const visibleEntry = {
+      target: card,
+      isIntersecting: true,
+    } as unknown as IntersectionObserverEntry
+
+    intersectionCallbacks.forEach((callback) => {
+      callback([visibleEntry], {} as IntersectionObserver)
+    })
+    expect(card).toHaveAttribute('data-halo-active', 'true')
+
+    const hiddenEntry = {
+      ...visibleEntry,
+      isIntersecting: false,
+    } as IntersectionObserverEntry
+    intersectionCallbacks.forEach((callback) => {
+      callback([hiddenEntry], {} as IntersectionObserver)
+    })
+    expect(card).toHaveAttribute('data-halo-active', 'false')
+  })
+
   it('attributes the lab to branon.dev', () => {
     render(<App />)
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href="https://branon.dev"]'))
-
-    expect(links).toHaveLength(2)
-    expect(document.querySelector('.footer-intro')).toHaveTextContent(
-      "The lab's public experiments are built and led by Branon.dev. Follow along on GitHub.",
+    const footerIntro = document.querySelector('.footer-intro')!
+    expect(footerIntro).toHaveTextContent(
+      'My name is Branon, and this lab is my modest, honest participation in shaping the future of design in the AI era. Follow along on GitHub & @ branon.dev.',
     )
+    expect(footerIntro.querySelector('a[href="https://github.com/BranonConor"]')).toHaveTextContent(
+      'GitHub',
+    )
+    const branonLink = footerIntro.querySelector('a[href="https://branon.dev/"]')
+    expect(branonLink).toHaveTextContent('branon.dev')
+    expect(branonLink).toHaveAttribute('target', '_blank')
+    expect(branonLink).toHaveAttribute('rel', 'noreferrer')
     expect(document.querySelector('.footer-statement h2')).toHaveTextContent('Follow the work.')
     expect(document.querySelector('.footer-face')).toBeInTheDocument()
     expect(document.querySelector('.footer-eye-greater')).toBeInTheDocument()

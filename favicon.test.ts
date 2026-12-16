@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const index = readFileSync(resolve('index.html'), 'utf8')
 const favicon = readFileSync(resolve('public/favicon.svg'), 'utf8')
+const darkFavicon = readFileSync(resolve('public/favicon-dark.svg'), 'utf8')
 const appleTouchIcon = readFileSync(resolve('public/apple-touch-icon.png'))
 const icon192 = readFileSync(resolve('public/icon-192.png'))
 const icon512 = readFileSync(resolve('public/icon-512.png'))
@@ -20,19 +21,32 @@ describe('favicon metadata', () => {
     expect(createHash('sha256').update(favicon).digest('hex')).toBe(
       '57ab8ec775bdc64e4b0c38bbb12e8146afcda116520f5937e7f20d8f74261d12',
     )
+    expect(createHash('sha256').update(darkFavicon).digest('hex')).toBe(
+      '1ddebd1b160ecbe8ad6079c3941db09fa691966e1a88518bb68d4a58e8a3be32',
+    )
     expect(favicon).toContain('viewBox="0 0 100 100"')
     expect(favicon.match(/fill="#25282A"/g)).toHaveLength(3)
     expect(favicon).not.toContain('<style>')
     expect(favicon).toContain('M10 58.238V52.3132')
     expect(favicon).toContain('M37.0537 66.5481V61.008')
     expect(favicon).toContain('M82.0356 57.0069L77.0727')
+    expect(darkFavicon).toContain('fill="#F8F3E5"')
+    expect(darkFavicon).toContain('M9.57593 58.3225V52.3977')
+    expect(darkFavicon).toContain('M36.6296 66.6325V61.0925')
+    expect(darkFavicon).toContain('M81.6116 57.0913L76.6486')
   })
 
-  it('uses deployment-base-aware icon references', () => {
-    expect(index).toContain('href="%BASE_URL%favicon.svg"')
-    expect(index).toContain('href="%BASE_URL%favicon.ico"')
-    expect(index).toContain('href="%BASE_URL%apple-touch-icon.png"')
-    expect(index).toContain('href="%BASE_URL%site.webmanifest"')
+  it('uses Vite-transformable icon references with light and dark variants', () => {
+    expect(index).toContain(
+      'href="/favicon.svg" sizes="any" media="(prefers-color-scheme: light)"',
+    )
+    expect(index).toContain(
+      'href="/favicon-dark.svg" sizes="any" media="(prefers-color-scheme: dark)"',
+    )
+    expect(index).toContain('href="/favicon.ico" sizes="16x16 32x32 48x48"')
+    expect(index).toContain('href="/apple-touch-icon.png"')
+    expect(index).toContain('href="/site.webmanifest"')
+    expect(index).not.toContain('%BASE_URL%favicon')
   })
 
   it('keeps manifest icon paths relative to its deployment base', () => {
