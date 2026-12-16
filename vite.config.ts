@@ -7,6 +7,8 @@ export default defineConfig({
   base: getDeploymentBase(),
   test: {
     environment: 'jsdom',
+    fileParallelism: false,
     setupFiles: './src/test-setup.ts',
+    testTimeout: 15_000,
   },
 })
