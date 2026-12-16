@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { getDeploymentBase } from './vite.base'
 
 export default defineConfig({
   plugins: [react()],
-  base: '/happymachines-site/',
+  base: getDeploymentBase(),
   test: {
     environment: 'jsdom',
     setupFiles: './src/test-setup.ts',

@@ -26,9 +26,11 @@ npm run build
 
 ## Deployment
 
-The production build is configured for GitHub Pages at `/happymachines-site/`. Pushing to `main` runs `.github/workflows/pages.yml`, builds the static site, and deploys `dist/`.
+By default, the production build uses `/happymachines-site/` for GitHub Pages. Pushing to `main` runs `.github/workflows/pages.yml`, builds the static site, and deploys `dist/`.
 
-If the repository name or hosting path changes, update `base` in `vite.config.ts` and the canonical/Open Graph URLs in `index.html`.
+When Vercel sets the `VERCEL` environment variable, the production build instead uses `/` so assets are served from the domain root.
+
+If the repository name or hosting path changes, update the deployment base in `vite.config.ts` and the canonical/Open Graph URLs in `index.html`.
 
 ## Brand assets
 
