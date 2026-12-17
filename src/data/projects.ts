@@ -11,7 +11,7 @@ export type Project = {
     | { kind: 'image'; src: string; alt: string; treatment?: 'contain' | 'cover' }
     | { kind: 'emoji'; glyph: string }
     | { kind: 'type'; lineOne: string; lineTwo?: string }
-  accent: 'lime' | 'coral' | 'blue' | 'violet' | 'yellow'
+  accent: 'lime' | 'coral' | 'blue' | 'violet' | 'yellow' | 'sage'
   size?: 'wide'
 }
 
@@ -34,8 +34,24 @@ export const projects: Project[] = [
     size: 'wide',
   },
   {
-    name: 'Myelin',
+    name: 'Streams',
     index: '02',
+    category: 'Agent orchestration',
+    description:
+      'Agent orchestration, visualized for you. Your agent identifies and manages your workstreams in real time, so you can follow concurrent work and step in when needed.',
+    status: 'Public extension',
+    url: 'https://github.com/BranonConor/streams',
+    identity: {
+      kind: 'image',
+      src: 'projects/streams-icon.svg',
+      alt: 'Streams converging currents mark',
+      treatment: 'contain',
+    },
+    accent: 'sage',
+  },
+  {
+    name: 'Myelin',
+    index: '03',
     category: 'Programming language',
     description:
       'An experimental programming language for executable product intent: define what a product must do, then compile it into portable interfaces.',
@@ -53,7 +69,7 @@ export const projects: Project[] = [
   },
   {
     name: 'Thesis',
-    index: '03',
+    index: '04',
     category: 'Research platform',
     description:
       'Research through conversation. Publish with conviction. Models act as research partners while the human retains final editorial authority.',
@@ -71,7 +87,7 @@ export const projects: Project[] = [
   },
   {
     name: 'INCLUSION.md',
-    index: '04',
+    index: '05',
     category: 'Agent-context convention',
     description:
       'A repository convention that supplies missing inclusion context to LLMs and agents, countering bias inherited from training data.',
@@ -85,7 +101,7 @@ export const projects: Project[] = [
   },
   {
     name: 'AgentCorp',
-    index: '05',
+    index: '06',
     category: 'Agent collaboration',
     description:
       'An agent-collaboration experiment that makes local Copilot sessions visible as a shared office inside the GitHub Copilot app.',

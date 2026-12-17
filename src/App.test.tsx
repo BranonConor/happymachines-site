@@ -48,6 +48,7 @@ describe('HappyMachines site', () => {
 
     const expectedProjectNames = [
       'HappyMachines',
+      'Streams',
       'Myelin',
       'Thesis',
       'INCLUSION.md',
@@ -57,6 +58,12 @@ describe('HappyMachines site', () => {
     expect(
       Array.from(document.querySelectorAll('.project-copy h3'), (heading) => heading.textContent),
     ).toEqual(expectedProjectNames)
+    expect(projects.map((project) => project.index)).toEqual([
+      '01', '02', '03', '04', '05', '06',
+    ])
+    expect(
+      Array.from(document.querySelectorAll('.project-topline > span:first-child'), (index) => index.textContent),
+    ).toEqual(['01', '02', '03', '04', '05', '06'])
     expect(document.querySelector('.hero h1')).toHaveTextContent('INTERFACES ARE CHANGING.')
     expect(document.querySelector('.hero-intro')).toHaveTextContent('AI x design lab')
     expect(document.querySelector('.hero-proposition')).toHaveTextContent(
@@ -140,6 +147,31 @@ describe('HappyMachines site', () => {
       src: 'projects/github-mark.svg',
     })
     expect(document.body).not.toHaveTextContent('Copilot extension')
+  })
+
+  it('links Streams to its source repository with the official mark and existing card treatment', () => {
+    render(<App />)
+
+    const streams = document.querySelector('a[aria-label="View Streams project"]')!
+    expect(streams).toHaveAttribute('href', 'https://github.com/BranonConor/streams')
+    expect(streams).toHaveAttribute('target', '_blank')
+    expect(streams).toHaveAttribute('rel', 'noreferrer')
+    expect(streams).toHaveClass('project-linked', 'accent-sage')
+    expect(streams).toHaveTextContent('Agent orchestration')
+    expect(streams).toHaveTextContent('Public extension')
+    expect(streams).toHaveTextContent('Open repository')
+    expect(streams.querySelector('.project-copy p')).toHaveTextContent(
+      'Agent orchestration, visualized for you. Your agent identifies and manages your workstreams in real time, so you can follow concurrent work and step in when needed.',
+    )
+    expect(streams.querySelector('.project-moving-mark img')).toHaveAttribute(
+      'src',
+      `${import.meta.env.BASE_URL}projects/streams-icon.svg`,
+    )
+    expect(streams.querySelector('.project-moving-mark img')).toHaveAttribute('alt', '')
+    expect(streams.querySelector('.project-emblem')).toHaveAttribute('aria-hidden', 'true')
+
+    const clipIds = Array.from(document.querySelectorAll('.project-card clipPath'), (clip) => clip.id)
+    expect(new Set(clipIds).size).toBe(12)
   })
 
   it('provides a skip link and labeled primary navigation', () => {

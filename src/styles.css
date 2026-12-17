@@ -646,6 +646,7 @@ img {
 .accent-blue { --project-accent: #7894ff; }
 .accent-violet { --project-accent: #a58cff; }
 .accent-yellow { --project-accent: var(--yellow); }
+.accent-sage { --project-accent: #a5c4b6; }
 
 .project-topline,
 .project-status {
@@ -740,7 +741,9 @@ img {
 .accent-violet:hover .project-moving-mark img,
 .accent-violet:focus-visible .project-moving-mark img,
 .accent-blue:hover .project-moving-mark img,
-.accent-blue:focus-visible .project-moving-mark img {
+.accent-blue:focus-visible .project-moving-mark img,
+.accent-sage:hover .project-moving-mark img,
+.accent-sage:focus-visible .project-moving-mark img {
   filter: brightness(0) saturate(100%);
 }
 
@@ -835,7 +838,9 @@ img {
   .accent-violet:hover .project-moving-mark img,
   .accent-violet:focus-visible .project-moving-mark img,
   .accent-blue:hover .project-moving-mark img,
-  .accent-blue:focus-visible .project-moving-mark img {
+  .accent-blue:focus-visible .project-moving-mark img,
+  .accent-sage:hover .project-moving-mark img,
+  .accent-sage:focus-visible .project-moving-mark img {
     filter: brightness(0) saturate(100%);
   }
 
@@ -1818,7 +1823,8 @@ footer {
 
   .accent-lime .project-moving-mark img,
   .accent-violet .project-moving-mark img,
-  .accent-blue .project-moving-mark img {
+  .accent-blue .project-moving-mark img,
+  .accent-sage .project-moving-mark img {
     filter: brightness(0) saturate(100%);
   }
 }
