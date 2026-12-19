@@ -34,6 +34,30 @@ When Vercel sets the `VERCEL` environment variable, the production build instead
 
 The canonical and social preview URLs use the custom `https://happymachines.xyz/` domain, while Vite's deployment base keeps local assets working from both Vercel's root and the GitHub Pages repository subpath. The social image is the approved 1200 × 630 wordmark-and-metadata lockup.
 
+## Experiment journal
+
+Open `/happymachines-site/experiments/` with `npm run dev` (or `/experiments/` when using the root deployment base). The journal extends the project catalog with a question, hypothesis, method, status, limitations, source links, and dated longform updates. Existing project-card destinations and home-page anchors are unchanged; separate journal links appear only for available project homes.
+
+Content is typed TypeScript in `src/journal/`, with paragraph, heading, list, and code blocks rather than an added Markdown dependency. The six initial overviews and Myelin case study are **editorial drafts**, not approved publications. Other project hypotheses are proposed framings of existing site copy, not measured findings. The Myelin article describes evidence known on 19 December 2026; its merge/deployment context does not turn historical results into new tests or make the enhanced route public.
+
+### Write and preview
+
+1. Use the stable `slug` in `src/data/projects.ts` as the experiment's `project`. For a new project, add its catalog entry first; preserve existing slugs when renaming titles.
+2. Add an `Experiment` to `draftExperiments` in `src/journal/drafts.ts`, with `publication: 'draft'`. Use the existing entries as templates. Put its updates in `updates`; substantial articles can live in their own imported module, like `myelin-outcome.ts`.
+3. For a **draft update on an already published experiment**, add `{ project: 'myelin', update: yourDraftUpdate }` to `draftUpdates` instead. Don't copy the published parent or put draft prose in `published.ts`.
+4. Use lowercase hyphenated update slugs and unique heading IDs. Dates are valid calendar days in `YYYY-MM-DD` form, displayed in UTC and ordered newest first (slug breaks same-day ties). Use the editorial report date, not an invented launch or outcome date. Source URLs must use HTTPS.
+5. Run `npm run dev`. Local drafts have a visible notice and `noindex`; parent homes, timelines, articles, and card links are available. Development draft imports are removed entirely from production builds. `npm run preview` shows **production**, not drafts; no URL parameter enables them.
+
+### Publish deliberately
+
+Move the reviewed experiment from `drafts.ts` into `publishedExperiments` in `src/journal/published.ts` and set `publication: 'published'`. Move only approved updates with it, also marked `published`; keep remaining drafts in `draftUpdates`. To publish a later update, move it from `draftUpdates` into its public parent's `updates` and change its status. Don't import an entire draft collection from published code. Unpublished parents have no public child routes, even if a child is marked published.
+
+The build rejects draft entries in the published collection so their text cannot quietly enter public bundles through an import. The initially empty public journal is intentional: merging this feature does **not** approve its example prose. Drafts are absent from production listings, routes, metadata, and JavaScript. Repository source and PRs may still be publicly readable: **never put private source material, credentials, machine paths, or private provenance in drafts**.
+
+`npm run build` uses the same React components and content for browser rendering and static HTML. It emits the journal index, each published project/update, and a noindexed `404.html`, with per-page canonical/social metadata. Real nested `index.html` files support direct loads and refreshes on GitHub Pages and root hosting without rewrites. Canonical URLs use the existing custom domain. No sitemap/feed exists in this version.
+
+Before publishing, run the quality checks above and inspect the production output with `npm run preview`. Check source links, narrow screens, long code blocks, heading order, and claims as well as dates. Automated checks cover the content contract, visibility, routes, metadata, and shared rendering; they aren't a substitute for editorial review or assistive-technology testing.
+
 ## Brand assets
 
 Original supplied vector artwork is preserved in `public/brand/` with semantic filenames for dark, light, square, horizontal, app-icon, and transparent treatments. Transparent variants retain the exact supplied paths and fills while removing only the background rectangles and cropping the viewBox. The browser favicon uses the canonical dark HappyMachines glyph for light browser chrome and its canonical cream counterpart for dark browser chrome, with centered ICO, Apple touch, and 192/512 manifest raster fallbacks. Vite transforms the root-relative source references to the active deployment base in development and production.

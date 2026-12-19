@@ -16,6 +16,8 @@ import {
 } from './components/heroPhysics'
 import { HERO_CREAM } from './components/Hero'
 import { projects } from './data/projects'
+import { draftExperiments } from './journal/drafts'
+import { experimentPath } from './journal/model'
 
 const intersectionCallbacks: IntersectionObserverCallback[] = []
 
@@ -43,6 +45,28 @@ vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
 })))
 
 describe('HappyMachines site', () => {
+  it('keeps card destinations and adds separate journal links only for visible experiments', () => {
+    const { rerender } = render(<App />)
+    expect(document.querySelector('.project-journal-link')).toBeNull()
+    rerender(<App experiments={draftExperiments} />)
+    expect(document.querySelectorAll('.project-journal-link')).toHaveLength(6)
+    expect(document.querySelectorAll('a a')).toHaveLength(0)
+    projects.forEach((project) => {
+      expect(document.querySelector(`a[aria-label="${project.linkLabel ?? `View ${project.name} project`}"]`)).toHaveAttribute('href', project.url)
+      expect(document.querySelector(`a[aria-label="Read the ${project.name} experiment journal"]`)).toHaveAttribute('href', `${import.meta.env.BASE_URL}${experimentPath(project.slug)}`)
+    })
+  })
+
+  it('uses the shared shell without the home mission on nested journal routes', () => {
+    render(<App pathname={`${import.meta.env.BASE_URL}experiments/myelin/`} experiments={draftExperiments} />)
+    expect(document.querySelector('main > article > header h1')).toHaveTextContent('How much of a product')
+    expect(document.querySelector('.hero')).toBeNull()
+    expect(document.querySelector('.mission')).toBeNull()
+    expect(document.querySelector('.brand-link')).toHaveAttribute('href', `${import.meta.env.BASE_URL}#top`)
+    expect(document.querySelector('.desktop-nav a')).toHaveAttribute('href', `${import.meta.env.BASE_URL}#work`)
+    expect(document.querySelector('footer')).toBeInTheDocument()
+  })
+
   it('renders the core proposition and exact project catalog', () => {
     render(<App />)
 
@@ -179,7 +203,8 @@ describe('HappyMachines site', () => {
     expect(document.querySelector('.skip-link')).toHaveAttribute('href', '#main')
     const navigation = document.querySelector('nav[aria-label="Primary navigation"]')
     expect(navigation).toBeInTheDocument()
-    expect(navigation?.querySelectorAll('a')).toHaveLength(4)
+    expect(navigation?.querySelectorAll('a')).toHaveLength(5)
+    expect(navigation).toHaveTextContent('Journal')
     expect(navigation).toHaveTextContent('Work')
     expect(navigation).toHaveTextContent('Why')
     expect(navigation).toHaveTextContent('Follow')
