@@ -3,7 +3,16 @@ import { defineConfig } from 'vitest/config'
 import { getDeploymentBase } from './vite.base'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'local-preview-noindex',
+      apply: 'serve',
+      transformIndexHtml() {
+        return [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' }]
+      },
+    },
+  ],
   base: getDeploymentBase(),
   test: {
     environment: 'jsdom',

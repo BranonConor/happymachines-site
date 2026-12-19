@@ -1310,7 +1310,7 @@ footer {
   .mobile-nav-shell[data-open='true'] {
     visibility: visible;
     pointer-events: auto;
-    transition-delay: 0s;
+    transition: none;
   }
 
   .mobile-nav-backdrop {
@@ -1924,4 +1924,9 @@ footer {
     transition: none;
   }
 
+  /* Inherited visibility must settle before the menu receives keyboard focus. */
+  .mobile-nav-shell,
+  .mobile-nav-shell * {
+    transition: none !important;
+  }
 }

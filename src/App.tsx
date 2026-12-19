@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Hero } from './components/Hero'
 import { ProjectCard } from './components/ProjectCard'
 import { projects } from './data/projects'
+import { Journal } from './journal/Journal'
+import { experimentPath, resolveRoute, type Experiment } from './journal/model'
 
 const principles = [
   {
@@ -18,11 +20,22 @@ const principles = [
   },
 ]
 
-function App() {
+function App({ pathname = import.meta.env.BASE_URL, experiments = [] }: {
+  pathname?: string
+  experiments?: Experiment[]
+}) {
+  const base = import.meta.env.BASE_URL
+  const route = resolveRoute(pathname, base, experiments)
+  const home = route.kind === 'home' ? '' : base
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
   const mobileMenuPanelRef = useRef<HTMLDivElement>(null)
   const restoreMobileMenuFocusRef = useRef(true)
+
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1)
+    if (anchor) document.getElementById(anchor)?.scrollIntoView()
+  }, [])
 
   useEffect(() => {
     const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
@@ -133,16 +146,17 @@ function App() {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="site-header">
-        <a href="#top" className="brand-link" aria-label="HappyMachines home">
+      <header className="site-header" id={route.kind === 'home' ? undefined : 'top'}>
+        <a href={`${home}#top`} className="brand-link" aria-label="HappyMachines home">
           <img
             src={`${import.meta.env.BASE_URL}brand/brand-wordmark-transparent-dark.svg`}
             alt="HappyMachines"
           />
         </a>
         <nav className="desktop-nav" aria-label="Primary navigation">
-          <a href="#work">Work</a>
-          <a href="#about">Why</a>
+          <a href={`${home}#work`}>Work</a>
+          <a href={`${base}experiments/`} aria-current={route.kind === 'index' ? 'page' : undefined}>Journal</a>
+          <a href={`${home}#about`}>Why</a>
           <a href="#contact">Follow</a>
           <a
             className="header-link"
@@ -195,8 +209,9 @@ function App() {
               aria-hidden="true"
             />
             <nav aria-label="Mobile primary navigation">
-              <a href="#work" onClick={() => closeMobileMenu(false)}>Work</a>
-              <a href="#about" onClick={() => closeMobileMenu(false)}>Why</a>
+              <a href={`${home}#work`} onClick={() => closeMobileMenu(false)}>Work</a>
+              <a href={`${base}experiments/`} onClick={() => closeMobileMenu(false)} aria-current={route.kind === 'index' ? 'page' : undefined}>Journal</a>
+              <a href={`${home}#about`} onClick={() => closeMobileMenu(false)}>Why</a>
               <a href="#contact" onClick={() => closeMobileMenu(false)}>Follow</a>
               <a
                 href="https://github.com/BranonConor"
@@ -223,6 +238,7 @@ function App() {
       </header>
 
       <main id="main">
+        {route.kind !== 'home' ? <Journal route={route} experiments={experiments} base={base} /> : <>
         <Hero />
 
         <section className="projects section-shell" id="work">
@@ -233,12 +249,19 @@ function App() {
             </p>
           </div>
           <div className="project-grid">
-            {projects.map((project) => (
-              <ProjectCard project={project} key={project.name} />
-            ))}
+            {projects.map((project) => {
+              const experiment = experiments.find((item) => item.project === project.slug)
+              return experiment ? (
+                <div className={`project-entry ${project.size === 'wide' ? 'project-entry-wide' : ''}`} key={project.slug}>
+                  <ProjectCard project={project} />
+                  <a className="project-journal-link" href={`${base}${experimentPath(project.slug)}`} aria-label={`Read the ${project.name} experiment journal`}>
+                    <span>Read the experiment {experiment.publication === 'draft' ? '/ Draft' : ''}</span><span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+              ) : <ProjectCard project={project} key={project.slug} />
+            })}
           </div>
         </section>
-
         <section className="mission section-shell" id="about">
           <div className="mission-heading" data-reveal>
             <p>Why the lab exists</p>
@@ -257,7 +280,7 @@ function App() {
             ))}
           </div>
         </section>
-
+        </>}
       </main>
 
       <footer id="contact">

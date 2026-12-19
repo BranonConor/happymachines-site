@@ -1,4 +1,5 @@
 export type Project = {
+  slug: string
   name: string
   index: string
   category: string
@@ -17,6 +18,7 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    slug: 'happymachines',
     name: 'HappyMachines',
     index: '01',
     category: 'Agent harness',
@@ -34,6 +36,7 @@ export const projects: Project[] = [
     size: 'wide',
   },
   {
+    slug: 'streams',
     name: 'Streams',
     index: '02',
     category: 'Agent orchestration',
@@ -50,6 +53,7 @@ export const projects: Project[] = [
     accent: 'sage',
   },
   {
+    slug: 'myelin',
     name: 'Myelin',
     index: '03',
     category: 'Programming language',
@@ -68,6 +72,7 @@ export const projects: Project[] = [
     accent: 'coral',
   },
   {
+    slug: 'thesis',
     name: 'Thesis',
     index: '04',
     category: 'Research platform',
@@ -86,6 +91,7 @@ export const projects: Project[] = [
     accent: 'violet',
   },
   {
+    slug: 'inclusion-md',
     name: 'INCLUSION.md',
     index: '05',
     category: 'Agent-context convention',
@@ -100,6 +106,7 @@ export const projects: Project[] = [
     accent: 'yellow',
   },
   {
+    slug: 'agentcorp',
     name: 'AgentCorp',
     index: '06',
     category: 'Agent collaboration',
