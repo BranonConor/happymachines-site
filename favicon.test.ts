@@ -44,7 +44,10 @@ describe('favicon metadata', () => {
       'href="/favicon-dark.svg" sizes="any" media="(prefers-color-scheme: dark)"',
     )
     expect(index).toContain('href="/favicon.ico" sizes="16x16 32x32 48x48"')
-    expect(index).toContain('href="/apple-touch-icon.png"')
+    expect(index.match(/rel="apple-touch-icon"/g)).toHaveLength(1)
+    expect(index).toContain(
+      '<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/apple-touch-icon.png" />',
+    )
     expect(index).toContain('href="/site.webmanifest"')
     expect(index).not.toContain('%BASE_URL%favicon')
   })
@@ -84,5 +87,22 @@ describe('favicon metadata', () => {
     expect(ico.readUInt16LE(0)).toBe(0)
     expect(ico.readUInt16LE(2)).toBe(1)
     expect(ico.readUInt16LE(4)).toBe(3)
+  })
+
+  it('ships opaque truecolor Home Screen PNGs without transparency', () => {
+    for (const png of [appleTouchIcon, icon192, icon512]) {
+      expect(png.subarray(0, 8)).toEqual(
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      )
+      expect(png[24]).toBe(8)
+      expect(png[25]).toBe(2)
+
+      const chunks: string[] = []
+      for (let offset = 8; offset < png.length;) {
+        chunks.push(png.toString('ascii', offset + 4, offset + 8))
+        offset += png.readUInt32BE(offset) + 12
+      }
+      expect(chunks).not.toContain('tRNS')
+    }
   })
 })
